@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -123,7 +122,7 @@ object WidgetUpdater {
             source = Source.LAST, playing = false,
             pkg = last.pkg, appName = AppInfo.label(ctx, last.pkg), appIcon = AppInfo.icon(ctx, last.pkg),
             title = last.title, artist = last.artist,
-            key = last.key, cover = LastPlayed.loadCover(ctx, last.key), accent = last.accent,
+            key = last.key, cover = LastPlayed.loadCover(ctx, last.key) ?: DefaultArt.cover(ctx), accent = last.accent,
             positionMs = 0, durationMs = 0, speed = 1f,
             open = AppInfo.launchIntent(ctx, last.pkg), device = device, extras = emptyList(),
         )
@@ -147,7 +146,8 @@ object WidgetUpdater {
             ?: md?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
 
         val key = listOf(c.packageName, title, artist, cover?.width, cover?.height).joinToString("|")
-        val accent = Art.accent(key, cover)
+        val shown = cover ?: DefaultArt.cover(ctx)
+        val accent = Art.accent(key, shown)
         if (key != lastSavedKey) {
             lastSavedKey = key
             LastPlayed.save(ctx, LastPlayed.Entry(key, c.packageName, title, artist, accent), cover)
@@ -158,7 +158,7 @@ object WidgetUpdater {
             pkg = c.packageName,
             appName = AppInfo.label(ctx, c.packageName), appIcon = AppInfo.icon(ctx, c.packageName),
             title = title, artist = artist,
-            key = key, cover = cover, accent = accent,
+            key = key, cover = shown, accent = accent,
             positionMs = SessionHub.positionMs(c),
             durationMs = md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0,
             speed = c.playbackState?.playbackSpeed ?: 1f,
@@ -175,19 +175,19 @@ object WidgetUpdater {
             appName = "", appIcon = null,
             title = ctx.getString(if (access) R.string.empty_title else R.string.no_access_title),
             artist = ctx.getString(if (access) R.string.empty_subtitle else R.string.no_access_subtitle),
-            key = "", cover = null, accent = DEFAULT_ACCENT, positionMs = 0, durationMs = 0, speed = 1f,
+            key = DefaultArt.KEY, cover = DefaultArt.cover(ctx), accent = Art.accent(DefaultArt.KEY, DefaultArt.cover(ctx)), positionMs = 0, durationMs = 0, speed = 1f,
             open = if (access) null else activityIntent(ctx, Intent(ctx, MainActivity::class.java), 10),
             device = device, extras = emptyList(),
         )
     }
 
     private fun sampleState(ctx: Context, device: OutputDevice.Info): State {
-        val cover = SampleArt.cover
+        val cover = DefaultArt.cover(ctx)
         return State(
             source = Source.SAMPLE, playing = true, pkg = ctx.packageName,
             appName = ctx.getString(R.string.sample_app), appIcon = null,
             title = ctx.getString(R.string.sample_title), artist = ctx.getString(R.string.sample_artist),
-            key = "sample", cover = cover, accent = Art.accent("sample", cover),
+            key = DefaultArt.KEY, cover = cover, accent = Art.accent(DefaultArt.KEY, cover),
             positionMs = 57_000, durationMs = 115_000, speed = 1f,
             open = null, device = device, extras = emptyList(),
         )
@@ -332,7 +332,6 @@ object WidgetUpdater {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-    private const val DEFAULT_ACCENT = 0xFF2C2C2C.toInt()
 }
 
 /** Everything drawn from a cover, cached by track, style and on/off state. */
@@ -378,21 +377,21 @@ object Art {
     }
 }
 
-/** An example cover for the previews, drawn in code: circles in teal and orange. */
-object SampleArt {
-    val cover: Bitmap by lazy {
-        val size = 400
-        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val c = Canvas(b)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        c.drawColor(0xFF1D4A47.toInt())
-        val cx = size / 2f
-        p.color = 0xFFE58A3A.toInt(); c.drawCircle(cx, cx, 170f, p)
-        p.color = 0xFF1D4A47.toInt(); c.drawOval(30f, 130f, 370f, 270f, p)
-        p.color = 0xFFF4E9D4.toInt(); c.drawCircle(cx, cx, 62f, p)
-        p.color = 0xFFB4472A.toInt(); c.drawCircle(cx, cx, 36f, p)
-        p.color = Color.argb(60, 0, 0, 0); c.drawCircle(cx, cx, 14f, p)
-        b
+/**
+ * The cover used when there is none: nothing played yet, or an app that gives no artwork.
+ * Drawn from a vector, so the backgrounds and the accent come from it like from a real cover.
+ */
+object DefaultArt {
+    const val KEY = "default"
+    @Volatile private var bitmap: Bitmap? = null
+
+    fun cover(ctx: Context): Bitmap = bitmap ?: synchronized(this) {
+        bitmap ?: Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888).also {
+            val d = ctx.getDrawable(R.drawable.default_cover)!!
+            d.setBounds(0, 0, 512, 512)
+            d.draw(Canvas(it))
+            bitmap = it
+        }
     }
 }
 

@@ -15,4 +15,6 @@
     <color name="divider">#FFEEEEEE</color>
     <color name="ok">#FF2FB35A</color>
     <color name="launcher_bg">#FFF1E6D2</color>
+    <color name="inset_bg">#FFEDEDED</color>
+    <color name="sheet_bg">#FFFFFFFF</color>
 </resources>

@@ -36,8 +36,6 @@
     <string name="bg_system">System</string>
 
     <!-- App -->
-    <string name="status_ready">Ready</string>
-    <string name="status_setup">Setup needed</string>
     <string name="preview_live">Preview: what is playing now</string>
     <string name="preview_last">Preview: the last thing you played</string>
     <string name="preview_sample">Sample preview</string>
@@ -51,7 +49,6 @@
     <string name="section_background">Background style</string>
     <string name="section_apps">Apps in the widget</string>
     <string name="section_language">Language</string>
-    <string name="section_info">About</string>
     <string name="apps_body">The widget shows only the apps switched on here. When a new app plays something, it appears in this list, switched off.</string>
     <string name="apps_suggested">Suggested</string>
     <string name="apps_others">Other apps that can play</string>
@@ -64,19 +61,21 @@
     <string name="reason_buttons">Responds to media buttons</string>
     <string name="reason_seen">Has played something</string>
     <string name="reason_manual">Added by you</string>
-    <string name="lang_system">System language</string>
+
+    <!-- App header and About -->
+    <string name="header_subtitle">What\'s playing, right on your Home screen</string>
+    <string name="lang_system">System</string>
+    <string name="info_open">About</string>
     <string name="info_add_widget">Add the widget to the Home screen</string>
-    <string name="info_add_widget_body">Or touch and hold the Home screen → Widgets → Giradischi</string>
-    <string name="info_version">Version</string>
-    <string name="info_source">Source code on GitHub</string>
+    <string name="info_version">Version %1$s · GPL-3.0</string>
+    <string name="info_code">Source code</string>
     <string name="info_issue">Report a problem</string>
-    <string name="info_issue_body">Opens the issues page on GitHub</string>
     <string name="info_license">License</string>
-    <string name="info_license_body">GPL-3.0: free software you can use, study, change and share</string>
-    <string name="info_privacy">Privacy</string>
-    <string name="info_privacy_body">Giradischi does not use the internet and collects no data. Notification access is used only to see media controls.</string>
+    <string name="privacy_net_title">No internet</string>
+    <string name="privacy_net_body">It doesn\'t even ask for the permission</string>
+    <string name="privacy_notif_title">Doesn\'t read your notifications</string>
+    <string name="privacy_notif_body">It only sees the media controls</string>
 
     <!-- Not translated -->
     <string name="repo_url" translatable="false">https://github.com/francescoborri/giradischi</string>
-    <string name="repo_display" translatable="false">github.com/francescoborri/giradischi</string>
 </resources>

@@ -5,7 +5,6 @@ import android.app.AlertDialog
 import android.app.LocaleManager
 import android.net.Uri
 import android.os.LocaleList
-import android.widget.RadioButton
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -42,7 +41,7 @@ class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
 
-    private lateinit var status: TextView
+    private lateinit var addWidget: TextView
     private lateinit var preview: PreviewHost
     private lateinit var previewCaption: TextView
     private lateinit var accessCard: LinearLayout
@@ -70,6 +69,7 @@ class MainActivity : Activity() {
         super.onResume()
         refresh(force = true)
         rebuildApps()
+        addWidget.visibility = if (hasWidgets()) View.GONE else View.VISIBLE
         handler.postDelayed(poll, 2_000)
         updateWidgets()
     }
@@ -100,12 +100,28 @@ class MainActivity : Activity() {
             insets
         }
 
-        // Header
-        content.addView(text(getString(R.string.app_name), 32f, primary = true).apply {
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-        }, lp(top = 56, start = 26, end = 26))
-        status = text("", 13f)
-        content.addView(status, lp(top = 4, start = 26, end = 26, bottom = 24))
+        // Header: the About button, then logo, name and a line on what the app does, centred.
+        content.addView(FrameLayout(this).apply {
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.ic_info)
+                imageTintList = ColorStateList.valueOf(getColor(R.color.text_primary))
+                contentDescription = getString(R.string.info_open)
+                setPadding(dp(9), dp(9), dp(9), dp(9))
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.card_bg)) }
+                setOnClickListener { showAbout() }
+            }, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.END))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(8); marginEnd = dp(16)
+        })
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(ImageView(this@MainActivity).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(72), dp(72)))
+            addView(text(getString(R.string.app_name), 26f, primary = true, bold = true), lp(top = 10))
+            addView(text(getString(R.string.header_subtitle), 13.5f).apply { gravity = Gravity.CENTER }, lp(top = 2))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = dp(24); marginEnd = dp(24); bottomMargin = dp(22)
+        })
 
         // Live preview
         preview = PreviewHost(this, dp(360), dp(176))
@@ -114,6 +130,17 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(14), dp(14), dp(12))
             addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(previewCaption, lp(top = 10))
+            // Shown only while no widget is on the Home screen.
+            addWidget = text(getString(R.string.info_add_widget), 14f, bold = true).apply {
+                setTextColor(0xFFFFFFFF.toInt())
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(accent()) }
+                setPadding(dp(20), dp(11), dp(20), dp(11))
+                setOnClickListener { pinWidget() }
+            }
+            addView(addWidget, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(12); gravity = Gravity.CENTER_HORIZONTAL
+            })
         }, cardLp())
 
         // Notification access
@@ -139,35 +166,12 @@ class MainActivity : Activity() {
         }, cardLp())
 
         settingsArea.addView(section(R.string.section_apps))
-        appsCard = card()
+        appsCard = card().apply { setPadding(dp(18), dp(14), dp(18), dp(8)) }
         settingsArea.addView(appsCard, cardLp())
 
-        // Language and information work without notification access.
+        // Language works without notification access.
         content.addView(section(R.string.section_language))
         content.addView(languageCard(), cardLp())
-
-        content.addView(section(R.string.section_info))
-        content.addView(card().apply {
-            addView(row(getString(R.string.info_add_widget), getString(R.string.info_add_widget_body)).apply {
-                setOnClickListener { pinWidget() }
-            })
-            addView(divider())
-            addView(row(getString(R.string.info_source), getString(R.string.repo_display)).apply {
-                setOnClickListener { openUrl(getString(R.string.repo_url)) }
-            })
-            addView(divider())
-            addView(row(getString(R.string.info_issue), getString(R.string.info_issue_body)).apply {
-                setOnClickListener { openUrl(getString(R.string.repo_url) + "/issues") }
-            })
-            addView(divider())
-            addView(row(getString(R.string.info_license), getString(R.string.info_license_body)).apply {
-                setOnClickListener { openUrl(getString(R.string.repo_url) + "/blob/main/LICENSE") }
-            })
-            addView(divider())
-            addView(row(getString(R.string.info_privacy), getString(R.string.info_privacy_body)))
-            addView(divider())
-            addView(row(getString(R.string.info_version), versionName()))
-        }, cardLp())
 
         return scroll
     }
@@ -211,7 +215,6 @@ class MainActivity : Activity() {
             buildAccessCard(access)
             settingsArea.blocked = !access
             settingsArea.alpha = if (access) 1f else 0.38f
-            status.text = getString(if (access) R.string.status_ready else R.string.status_setup)
         }
         if (!force && s.signature == lastSignature) return
         lastSignature = s.signature
@@ -293,7 +296,7 @@ class MainActivity : Activity() {
             R.string.apps_others to all.filter { !it.suggested },
         )) {
             if (entries.isEmpty()) continue
-            appsCard.addView(text(getString(group), 12.5f, bold = true), lp(top = 14, bottom = 2))
+            appsCard.addView(text(getString(group), 12.5f, bold = true).apply { setTextColor(accent()) }, lp(top = 10))
             entries.forEachIndexed { i, e ->
                 if (i > 0) appsCard.addView(divider())
                 appsCard.addView(appRow(e, e.pkg in allowed))
@@ -303,7 +306,7 @@ class MainActivity : Activity() {
         val add = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(10), 0, dp(4))
+            setPadding(0, dp(8), 0, dp(4))
             setOnClickListener { pickOtherApp(all.map { it.pkg }.toSet()) }
         }
         add.addView(ImageView(this).apply {
@@ -317,6 +320,9 @@ class MainActivity : Activity() {
 
     private fun appRow(e: AppCatalog.Entry, on: Boolean): View {
         val sw = Switch(this).apply {
+            // The default minimum height (48dp) would make every row tall; the whole row is tappable.
+            minHeight = 0
+            minimumHeight = 0
             isChecked = on
             setOnCheckedChangeListener { _, checked ->
                 Settings.setAllowed(this@MainActivity, e.pkg, checked)
@@ -327,7 +333,7 @@ class MainActivity : Activity() {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(9), 0, dp(9))
+            setPadding(0, dp(8), 0, dp(8))
             addView(ImageView(this@MainActivity).apply { setImageDrawable(e.icon) }, LinearLayout.LayoutParams(dp(32), dp(32)))
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -363,39 +369,137 @@ class MainActivity : Activity() {
     }
 
     /**
-     * System language, or Italian / English. Uses Android's per-app language, so the
-     * choice also shows in the system settings; without a choice Android picks Italian
+     * System language, Italian or English, as three segments. Uses Android's per-app language,
+     * so the choice also shows in the system settings; without a choice Android picks Italian
      * when the phone is in Italian, English otherwise.
      */
     private fun languageCard(): View {
         val lm = getSystemService(LocaleManager::class.java)
         val current = lm.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
-        val options = listOf(
-            null to getString(R.string.lang_system),
-            "it" to "Italiano",
-            "en" to "English",
-        )
+        val options = listOf(null to getString(R.string.lang_system), "it" to "Italiano", "en" to "English")
+        val segments = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(getColor(R.color.inset_bg)) }
+        }
+        for ((tag, label) in options) {
+            val on = tag == current
+            segments.addView(text(label, 13.5f, primary = !on, bold = on).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(10), 0, dp(10))
+                if (on) {
+                    setTextColor(0xFFFFFFFF.toInt())
+                    background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(accent()) }
+                }
+                isSelected = on
+                setOnClickListener {
+                    // Android recreates the activity in the new language.
+                    if (!on) lm.applicationLocales = if (tag == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
+                }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
         return card().apply {
-            options.forEachIndexed { i, (tag, label) ->
-                if (i > 0) addView(divider())
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, dp(6), 0, dp(6))
-                    addView(text(label, 14.5f, primary = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                    addView(RadioButton(this@MainActivity).apply {
-                        isChecked = tag == current
-                        isClickable = false
-                        buttonTintList = ColorStateList.valueOf(accent())
-                    })
-                    setOnClickListener {
-                        if (tag == current) return@setOnClickListener
-                        // Android recreates the activity in the new language.
-                        lm.applicationLocales = if (tag == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
-                    }
-                })
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            addView(segments)
+        }
+    }
+
+    /** A panel from the bottom: logo, version, links and what the app does not do. */
+    private fun showAbout() {
+        val dialog = android.app.Dialog(this)
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(20), dp(10), dp(20), dp(20))
+            background = GradientDrawable().apply {
+                val r = dp(28).toFloat()
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                setColor(getColor(R.color.sheet_bg))
             }
         }
+        body.addView(View(this).apply {
+            background = GradientDrawable().apply { cornerRadius = dp(2).toFloat(); setColor(getColor(R.color.text_secondary)) }
+            alpha = 0.5f
+        }, LinearLayout.LayoutParams(dp(36), dp(4)).apply { bottomMargin = dp(16) })
+        body.addView(ImageView(this).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(64), dp(64)))
+        body.addView(text(getString(R.string.app_name), 22f, primary = true, bold = true), lp(top = 10))
+        body.addView(text(getString(R.string.info_version, versionName()), 12.5f), lp(top = 2))
+
+        val repo = getString(R.string.repo_url)
+        val tiles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for ((i, t) in listOf(
+            Triple(R.drawable.ic_github, R.string.info_code, repo),
+            Triple(R.drawable.ic_bug, R.string.info_issue, "$repo/issues"),
+            Triple(R.drawable.ic_license, R.string.info_license, "$repo/blob/main/LICENSE"),
+        ).withIndex()) {
+            tiles.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(6), dp(14), dp(6), dp(12))
+                background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(getColor(R.color.inset_bg)) }
+                addView(ImageView(this@MainActivity).apply {
+                    setImageResource(t.first)
+                    imageTintList = ColorStateList.valueOf(getColor(R.color.text_primary))
+                }, LinearLayout.LayoutParams(dp(24), dp(24)))
+                addView(text(getString(t.second), 12.5f, primary = true).apply { gravity = Gravity.CENTER }, lp(top = 6))
+                setOnClickListener { openUrl(t.third) }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                if (i > 0) marginStart = dp(8)
+            })
+        }
+        body.addView(tiles, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(18)
+        })
+
+        val promises = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(getColor(R.color.inset_bg)) }
+        }
+        listOf(
+            Triple(R.drawable.ic_no_internet, R.string.privacy_net_title, R.string.privacy_net_body),
+            Triple(R.drawable.ic_eye_off, R.string.privacy_notif_title, R.string.privacy_notif_body),
+        ).forEachIndexed { i, (icon, title, sub) ->
+            if (i > 0) promises.addView(divider())
+            promises.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(10), 0, dp(10))
+                addView(ImageView(this@MainActivity).apply {
+                    setImageResource(icon)
+                    imageTintList = ColorStateList.valueOf(accent())
+                }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(text(getString(title), 14f, primary = true))
+                    addView(text(getString(sub), 12f))
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14) })
+            })
+        }
+        body.addView(promises, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
+        })
+
+        dialog.setContentView(body)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.window?.apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+            setGravity(Gravity.BOTTOM)
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setWindowAnimations(android.R.style.Animation_InputMethod)
+            // Keep the panel's content above the navigation bar.
+            decorView.setOnApplyWindowInsetsListener { v, insets ->
+                val nav = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                body.setPadding(dp(20), dp(10), dp(20), dp(20) + nav)
+                v.onApplyWindowInsets(insets)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun hasWidgets(): Boolean {
+        val mgr = getSystemService(AppWidgetManager::class.java)
+        return mgr.getAppWidgetIds(ComponentName(this, MediaWidgetProvider::class.java)).isNotEmpty()
     }
 
     private fun openUrl(url: String) {
@@ -452,13 +556,6 @@ class MainActivity : Activity() {
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(top); marginStart = dp(start); marginEnd = dp(end); bottomMargin = dp(bottom)
         }
-
-    private fun row(title: String, subtitle: String) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(0, dp(8), 0, dp(8))
-        addView(text(title, 14.5f, primary = true))
-        addView(text(subtitle, 12f))
-    }
 
     private fun divider() = View(this).apply {
         setBackgroundColor(getColor(R.color.divider))

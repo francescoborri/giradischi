@@ -35,8 +35,6 @@
     <string name="bg_system">Sistema</string>
 
     <!-- App -->
-    <string name="status_ready">Pronto</string>
-    <string name="status_setup">Configurazione necessaria</string>
     <string name="preview_live">Anteprima: cosa è in riproduzione adesso</string>
     <string name="preview_last">Anteprima: l\'ultima cosa che hai ascoltato</string>
     <string name="preview_sample">Anteprima di esempio</string>
@@ -49,7 +47,6 @@
     <string name="section_layout">Stile widget</string>
     <string name="section_background">Stile sfondo</string>
     <string name="section_apps">App nel widget</string>
-    <string name="section_info">Informazioni</string>
     <string name="apps_body">Il widget mostra solo le app attive qui. Quando un\'app nuova riproduce qualcosa, compare in questo elenco, spenta.</string>
     <string name="apps_suggested">Suggerite</string>
     <string name="apps_others">Altre app che possono riprodurre</string>
@@ -62,16 +59,19 @@
     <string name="reason_buttons">Risponde ai tasti multimediali</string>
     <string name="reason_seen">Ha riprodotto qualcosa</string>
     <string name="reason_manual">Aggiunta da te</string>
-    <string name="info_add_widget">Aggiungi il widget alla Home</string>
-    <string name="info_add_widget_body">Oppure tieni premuto sulla Home → Widget → Giradischi</string>
-    <string name="info_version">Versione</string>
-    <string name="info_source">Codice sorgente su GitHub</string>
-    <string name="info_issue">Segnala un problema</string>
-    <string name="info_issue_body">Apre la pagina delle segnalazioni su GitHub</string>
-    <string name="info_license">Licenza</string>
-    <string name="info_license_body">GPL-3.0: software libero, puoi usarlo, studiarlo, modificarlo e condividerlo</string>
-    <string name="info_privacy">Privacy</string>
-    <string name="info_privacy_body">Giradischi non usa Internet e non raccoglie dati. L\'accesso alle notifiche serve solo a vedere i controlli multimediali.</string>
     <string name="section_language">Lingua</string>
-    <string name="lang_system">Lingua del sistema</string>
+    <!-- App header and About -->
+    <string name="header_subtitle">Quello che ascolti, sempre in Home</string>
+    <string name="lang_system">Sistema</string>
+    <string name="info_open">Informazioni</string>
+    <string name="info_add_widget">Aggiungi il widget alla Home</string>
+    <string name="info_version">Versione %1$s · GPL-3.0</string>
+    <string name="info_code">Codice sorgente</string>
+    <string name="info_issue">Segnala un problema</string>
+    <string name="info_license">Licenza</string>
+    <string name="privacy_net_title">Non usa Internet</string>
+    <string name="privacy_net_body">Non chiede nemmeno il permesso</string>
+    <string name="privacy_notif_title">Non legge le notifiche</string>
+    <string name="privacy_notif_body">Vede solo i controlli multimediali</string>
+
 </resources>
