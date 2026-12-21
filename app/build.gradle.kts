@@ -36,6 +36,12 @@ android {
     }
 
     buildTypes {
+        // Test builds install next to the published app ("Giradischi Dev"), so trying a change
+        // needs neither the release key nor uninstalling the real one.
+        debug {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

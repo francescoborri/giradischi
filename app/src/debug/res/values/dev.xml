@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test builds: another name and a blue icon background, to tell them apart from the real app. -->
+<resources>
+    <string name="app_name" translatable="false">Giradischi Dev</string>
+    <color name="launcher_bg">#FFBFD9EC</color>
+</resources>
