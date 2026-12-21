@@ -14,4 +14,5 @@
     <color name="text_secondary">#FF777777</color>
     <color name="divider">#FFEEEEEE</color>
     <color name="ok">#FF2FB35A</color>
+    <color name="launcher_bg">#FFF1E6D2</color>
 </resources>
