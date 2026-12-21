@@ -63,7 +63,7 @@
     <string name="reason_manual">Added by you</string>
 
     <!-- App header and About -->
-    <string name="header_subtitle">What\'s playing, right on your Home screen</string>
+    <string name="header_subtitle">Listening to?</string>
     <string name="lang_system">System</string>
     <string name="info_open">About</string>
     <string name="info_add_widget">Add the widget to the Home screen</string>

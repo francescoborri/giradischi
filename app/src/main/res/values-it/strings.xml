@@ -61,7 +61,7 @@
     <string name="reason_manual">Aggiunta da te</string>
     <string name="section_language">Lingua</string>
     <!-- App header and About -->
-    <string name="header_subtitle">Quello che ascolti, sempre in Home</string>
+    <string name="header_subtitle">Cosa ascolti?</string>
     <string name="lang_system">Sistema</string>
     <string name="info_open">Informazioni</string>
     <string name="info_add_widget">Aggiungi il widget alla Home</string>

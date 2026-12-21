@@ -107,7 +107,8 @@ object WidgetUpdater {
     /** What the widget shows now; an example track when there is nothing to show. */
     fun stateForPreview(ctx: Context): State {
         val s = buildState(ctx)
-        return if (s.pkg != null) s else sampleState(ctx, s.device)
+        // The sample is made up, so is its device: never the name of the user's own headphones.
+        return if (s.pkg != null) s else sampleState(ctx, OutputDevice.Info(ctx.getString(R.string.output_wired), R.drawable.ic_headphones))
     }
 
     fun buildState(ctx: Context): State {
