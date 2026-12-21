@@ -240,14 +240,6 @@ object WidgetUpdater {
         // Output device
         rv.setTextViewText(R.id.device_name, s.device.name)
         rv.setImageViewResource(R.id.device_icon, s.device.icon)
-        rv.setOnClickPendingIntent(
-            R.id.chip_device,
-            activityIntent(
-                ctx,
-                Intent(ctx, OutputSwitcherActivity::class.java).putExtra(OutputSwitcherActivity.EXTRA_PACKAGE, s.pkg),
-                11,
-            ),
-        )
 
         // Play button: present once access is granted and there is something to play or resume.
         val canPlay = s.access && s.pkg != null
