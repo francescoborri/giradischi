@@ -21,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # all history and tags, to compare with the previous release
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,6 +36,22 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match versionName $version" >&2
             exit 1
           fi
+
+      - name: Check that versionCode went up since the previous release
+        run: |
+          code() { grep -oP 'versionCode = \K[0-9]+' ; }
+          current=$(code < app/build.gradle.kts)
+          previous_tag=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          if [ -z "$previous_tag" ]; then
+            echo "First release: versionCode $current"
+            exit 0
+          fi
+          previous=$(git show "$previous_tag:app/build.gradle.kts" | code)
+          if [ "$current" -le "$previous" ]; then
+            echo "versionCode $current is not higher than $previous in $previous_tag: phones that have $previous_tag could not update" >&2
+            exit 1
+          fi
+          echo "versionCode $previous ($previous_tag) -> $current"
 
       - name: Restore the signing key
         env:

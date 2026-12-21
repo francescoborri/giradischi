@@ -215,7 +215,8 @@ class MainActivity : Activity() {
     /** Redraws previews when what is playing changed, or always when [force]. */
     private fun refresh(force: Boolean) {
         val s = WidgetUpdater.stateForPreview(this)
-        val access = s.access
+        // Not s.access: without access the preview falls back to the sample, which looks "granted".
+        val access = SessionHub.hasAccess(this)
         if (access != lastAccess) {
             lastAccess = access
             buildAccessCard(access)
