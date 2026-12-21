@@ -40,6 +40,7 @@
 | <img src="docs/screenshots/style-big-play.png" width="400"><br>Play grande | <img src="docs/screenshots/style-minimal.png" width="400"><br>Minimal |
 | <img src="docs/screenshots/style-cover.png" width="400"><br>Copertina | <img src="docs/screenshots/style-disc.png" width="400"><br>Disco |
 | <img src="docs/screenshots/style-poster.png" width="400"><br>Poster | <img src="docs/screenshots/style-line.png" width="400"><br>Linea |
+| <img src="docs/screenshots/style-buttons-right.png" width="400"><br>Tasti a destra | |
 
 ## Sfondi
 
