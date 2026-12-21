@@ -308,6 +308,9 @@ object WidgetUpdater {
             null,
             playing && speed == 1f,
         )
+        // A stopped Chronometer still recomputes its text from its base whenever the
+        // launcher re-applies the views, so while paused the time crept forward: fix it as text.
+        if (!(playing && speed == 1f)) rv.setTextViewText(R.id.position, formatTime(pos.coerceAtLeast(1)))
     }
 
     private fun formatTime(ms: Long): String {

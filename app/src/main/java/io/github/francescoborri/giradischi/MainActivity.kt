@@ -93,10 +93,13 @@ class MainActivity : Activity() {
             isVerticalScrollBarEnabled = false
             addView(content)
         }
+        // A band behind the status bar, so what scrolls under it doesn't mix with the clock.
+        val statusScrim = View(this).apply { setBackgroundColor(getColor(R.color.page_bg)); alpha = 0.94f }
         // The app is drawn edge to edge: keep the content clear of the system bars and cutout.
         scroll.setOnApplyWindowInsetsListener { _, insets ->
             val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             content.setPadding(b.left, b.top, b.right, b.bottom + dp(24))
+            statusScrim.layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, b.top)
             insets
         }
 
@@ -132,7 +135,7 @@ class MainActivity : Activity() {
             addView(previewCaption, lp(top = 10))
             // Shown only while no widget is on the Home screen.
             addWidget = text(getString(R.string.info_add_widget), 14f, bold = true).apply {
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(onAccent())
                 gravity = Gravity.CENTER
                 background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(accent()) }
                 setPadding(dp(20), dp(11), dp(20), dp(11))
@@ -173,7 +176,10 @@ class MainActivity : Activity() {
         content.addView(section(R.string.section_language))
         content.addView(languageCard(), cardLp())
 
-        return scroll
+        return FrameLayout(this).apply {
+            addView(scroll)
+            addView(statusScrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0))
+        }
     }
 
     private fun <T> thumbRow(items: List<T>, into: MutableMap<T, Thumb>, onPick: (T) -> Unit): View {
@@ -273,7 +279,7 @@ class MainActivity : Activity() {
             accessCard.addView(head)
             accessCard.addView(text(getString(R.string.access_missing_body), 13f), lp(top = 10))
             accessCard.addView(text(getString(R.string.access_grant), 14f, bold = true).apply {
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(onAccent())
                 background = GradientDrawable().apply {
                     cornerRadius = dp(20).toFloat()
                     setColor(accent())
@@ -388,7 +394,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(10), 0, dp(10))
                 if (on) {
-                    setTextColor(0xFFFFFFFF.toInt())
+                    setTextColor(onAccent())
                     background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(accent()) }
                 }
                 isSelected = on
@@ -460,7 +466,7 @@ class MainActivity : Activity() {
             Triple(R.drawable.ic_no_internet, R.string.privacy_net_title, R.string.privacy_net_body),
             Triple(R.drawable.ic_eye_off, R.string.privacy_notif_title, R.string.privacy_notif_body),
         ).forEachIndexed { i, (icon, title, sub) ->
-            if (i > 0) promises.addView(divider())
+            if (i > 0) promises.addView(divider().apply { setBackgroundColor(getColor(R.color.sheet_bg)) })
             promises.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -483,6 +489,10 @@ class MainActivity : Activity() {
         dialog.setContentView(body)
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.apply {
+            // Draw under the navigation bar, so the panel reaches the bottom edge.
+            setDecorFitsSystemWindows(false)
+            attributes = attributes.apply { fitInsetsTypes = 0 }
+            isNavigationBarContrastEnforced = false
             setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
             setGravity(Gravity.BOTTOM)
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -519,6 +529,10 @@ class MainActivity : Activity() {
     // --- small view helpers ---
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    /** Black or white, whichever reads better on the accent colour. */
+    private fun onAccent(): Int =
+        if (android.graphics.Color.luminance(accent()) > 0.4f) 0xFF0B1E2B.toInt() else 0xFFFFFFFF.toInt()
 
     private fun accent(): Int {
         val tv = TypedValue()
