@@ -596,7 +596,8 @@ class MainActivity : Activity() {
     /** A thumbnail of the widget with its label; outlined when selected. */
     private inner class Thumb(ctx: Context, label: String) : LinearLayout(ctx) {
         val host = PreviewHost(ctx, dp(360), dp(176))
-        private val frame = FrameLayout(ctx).apply { setPadding(dp(3), dp(3), dp(3), dp(3)) }
+        private val gap = dp(4) // stroke (2dp) plus a 2dp gap around the thumbnail
+        private val frame = FrameLayout(ctx).apply { setPadding(gap, gap, gap, gap) }
         private val caption = TextView(ctx).apply {
             text = label
             textSize = 11.5f
@@ -607,7 +608,9 @@ class MainActivity : Activity() {
             set(v) {
                 field = v
                 frame.background = if (v) GradientDrawable().apply {
-                    cornerRadius = dp(16).toFloat()
+                    // Concentric with the thumbnail: the widget's own corner, scaled down, plus the gap.
+                    val widgetRadius = resources.getDimension(android.R.dimen.system_app_widget_background_radius)
+                    cornerRadius = widgetRadius * dp(132) / host.widgetW + gap
                     setStroke(dp(2), accent())
                 } else null
                 caption.setTextColor(if (v) accent() else getColor(R.color.text_secondary))
@@ -639,7 +642,11 @@ class MainActivity : Activity() {
  * Shows a widget's RemoteViews at its real size, scaled down to fit the width it is given.
  * Touches never reach the widget: its buttons would control the music.
  */
-class PreviewHost(ctx: Context, private var widgetW: Int, private var widgetH: Int) : FrameLayout(ctx) {
+class PreviewHost(ctx: Context, widgetW: Int, private var widgetH: Int) : FrameLayout(ctx) {
+
+    /** Width (px) the widget is laid out at, before scaling it to fit. */
+    var widgetW = widgetW
+        private set
 
     /** Lays the widget out at this size (px) from now on; true if it changed. */
     fun setWidgetSize(w: Int, h: Int): Boolean {
