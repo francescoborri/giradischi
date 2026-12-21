@@ -48,8 +48,9 @@ object WidgetUpdater {
         val signature get() = listOf(source, playing, pkg, key, title, device.name).joinToString("|")
     }
 
-    private val SIZE_SMALL = SizeF(180f, 50f)
     private val SIZE_LARGE = SizeF(250f, 130f)
+    /** A typical 4×2 widget, for previews while none is on the Home screen. */
+    private val SIZE_PREVIEW = SizeF(360f, 176f)
 
     private const val OFF_ICON = 0xFF3A3A3A.toInt()
 
@@ -69,6 +70,28 @@ object WidgetUpdater {
     private fun ids(ctx: Context): IntArray = AppWidgetManager.getInstance(ctx)
         .getAppWidgetIds(ComponentName(ctx, MediaWidgetProvider::class.java))
 
+    /**
+     * The size, in dp, the launcher lays this widget out at, or null if it hasn't said.
+     * Some launchers (One UI) lay it out larger and then shrink the whole widget to fit the cells.
+     */
+    fun sizeOf(ctx: Context, id: Int): SizeF? {
+        val o = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
+        o.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+            ?.firstOrNull { it.width > 0 && it.height > 0 }
+            ?.let { return it }
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+        return if (w > 0 && h > 0) SizeF(w.toFloat(), h.toFloat()) else null
+    }
+
+    /** Large layout unless the widget is too small for it, as the launcher would pick. */
+    private fun isLarge(size: SizeF?) =
+        size == null || (size.width >= SIZE_LARGE.width - 1 && size.height >= SIZE_LARGE.height - 1)
+
+    /** Size of the first large widget on the Home screen, for the app's previews. */
+    fun previewSize(ctx: Context): SizeF =
+        ids(ctx).asSequence().mapNotNull { sizeOf(ctx, it) }.firstOrNull { isLarge(it) } ?: SIZE_PREVIEW
+
     /** Redraws every widget. Returns true while something is playing. */
     fun updateAll(ctx: Context): Boolean {
         val ids = ids(ctx)
@@ -76,10 +99,14 @@ object WidgetUpdater {
         val s = buildState(ctx)
         val layout = Settings.layout(ctx)
         val bg = Settings.background(ctx)
-        AppWidgetManager.getInstance(ctx).updateAppWidget(
-            ids,
-            RemoteViews(mapOf(SIZE_SMALL to views(ctx, s, layout, bg, false), SIZE_LARGE to views(ctx, s, layout, bg, true))),
-        )
+        // One layout per widget, picked from its size, rather than a size map: the system
+        // merges partial updates (the progress) only into a single layout, never into a map.
+        val mgr = AppWidgetManager.getInstance(ctx)
+        val built = mutableMapOf<Boolean, RemoteViews>()
+        for (id in ids) {
+            val large = isLarge(sizeOf(ctx, id))
+            mgr.updateAppWidget(id, built.getOrPut(large) { views(ctx, s, layout, bg, large) })
+        }
         return s.playing
     }
 
@@ -92,12 +119,12 @@ object WidgetUpdater {
         val pos = SessionHub.positionMs(c)
         val playing = SessionHub.isPlaying(c)
         val speed = c.playbackState?.playbackSpeed ?: 1f
-        val small = RemoteViews(ctx.packageName, R.layout.widget_small)
-        val large = RemoteViews(ctx.packageName, Settings.layout(ctx).res)
-        setProgress(large, pos, duration, playing, speed)
-        AppWidgetManager.getInstance(ctx).partiallyUpdateAppWidget(
-            ids, RemoteViews(mapOf(SIZE_SMALL to small, SIZE_LARGE to large)),
-        )
+        // Only the large layout has a progress bar.
+        val large = ids.filter { isLarge(sizeOf(ctx, it)) }.toIntArray()
+        if (large.isEmpty()) return
+        val rv = RemoteViews(ctx.packageName, Settings.layout(ctx).res)
+        setProgress(rv, pos, duration, playing, speed)
+        AppWidgetManager.getInstance(ctx).partiallyUpdateAppWidget(large, rv)
     }
 
     /** The large widget as it would look with these styles, for the app's previews. */

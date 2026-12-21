@@ -223,7 +223,12 @@ class MainActivity : Activity() {
             settingsArea.blocked = !access
             settingsArea.alpha = if (access) 1f else 0.38f
         }
-        if (!force && s.signature == lastSignature) return
+        // Previews are laid out at the real widget's size, so they look the same.
+        val size = WidgetUpdater.previewSize(this)
+        val w = dp(size.width); val h = dp(size.height)
+        val resized = preview.setWidgetSize(w, h)
+        (layoutThumbs.values + bgThumbs.values).forEach { it.host.setWidgetSize(w, h) }
+        if (!force && !resized && s.signature == lastSignature) return
         lastSignature = s.signature
 
         val layout = Settings.layout(this)
@@ -530,6 +535,7 @@ class MainActivity : Activity() {
     // --- small view helpers ---
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun dp(v: Float) = (v * resources.displayMetrics.density).toInt()
 
     /** Black or white, whichever reads better on the accent colour. */
     private fun onAccent(): Int =
@@ -633,7 +639,16 @@ class MainActivity : Activity() {
  * Shows a widget's RemoteViews at its real size, scaled down to fit the width it is given.
  * Touches never reach the widget: its buttons would control the music.
  */
-class PreviewHost(ctx: Context, private val widgetW: Int, private val widgetH: Int) : FrameLayout(ctx) {
+class PreviewHost(ctx: Context, private var widgetW: Int, private var widgetH: Int) : FrameLayout(ctx) {
+
+    /** Lays the widget out at this size (px) from now on; true if it changed. */
+    fun setWidgetSize(w: Int, h: Int): Boolean {
+        if (w == widgetW && h == widgetH) return false
+        widgetW = w; widgetH = h
+        for (i in 0 until childCount) getChildAt(i).layoutParams = LayoutParams(w, h)
+        requestLayout()
+        return true
+    }
 
     fun show(rv: android.widget.RemoteViews) {
         try {
