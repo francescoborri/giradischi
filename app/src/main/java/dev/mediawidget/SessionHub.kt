@@ -10,15 +10,6 @@ import android.os.SystemClock
 /** Finds the media session the widget should show and sends commands to it. */
 object SessionHub {
 
-    /** Apps whose sessions are never shown (voice messages, in-chat videos...). */
-    private val EXCLUDED = setOf(
-        "org.telegram.messenger",
-        "org.telegram.messenger.web",
-        "org.telegram.plus",
-        "org.thunderdog.challegram",
-        "com.whatsapp",
-    )
-
     private val ACTIVE_STATES = setOf(
         PlaybackState.STATE_PLAYING,
         PlaybackState.STATE_BUFFERING,
@@ -48,17 +39,19 @@ object SessionHub {
 
     /**
      * The session to show: the first one that is playing, otherwise the first paused one
-     * that has something to show. Sessions come ordered by recency from the system.
+     * that has something to show. Only apps the user allowed are considered.
+     * Sessions come ordered by recency from the system.
      */
-    fun select(list: List<MediaController>): MediaController? {
-        val valid = list.filter { it.packageName !in EXCLUDED }
+    fun select(ctx: Context, list: List<MediaController>): MediaController? {
+        val allowed = Settings.allowed(ctx)
+        val valid = list.filter { it.packageName in allowed }
         return valid.firstOrNull { isPlaying(it) }
             ?: valid.firstOrNull {
                 stateOf(it) == PlaybackState.STATE_PAUSED && it.metadata != null
             }
     }
 
-    fun current(ctx: Context): MediaController? = sessions(ctx)?.let { select(it) }
+    fun current(ctx: Context): MediaController? = sessions(ctx)?.let { select(ctx, it) }
 
     /** Position in ms, extrapolated from the last state update while playing. */
     fun positionMs(c: MediaController): Long {

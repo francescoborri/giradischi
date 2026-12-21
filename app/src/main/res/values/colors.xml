@@ -1,0 +1,17 @@
+<resources>
+    <!-- Background style "System colours": follows the wallpaper palette and light/dark mode. -->
+    <color name="sys_bg">@android:color/system_accent2_100</color>
+    <color name="sys_bg_off">@android:color/system_neutral1_100</color>
+    <color name="sys_fg">@android:color/system_accent1_900</color>
+    <color name="sys_play">@android:color/system_accent1_600</color>
+    <color name="sys_play_off">@android:color/system_neutral1_500</color>
+    <color name="sys_play_icon">@android:color/system_accent1_0</color>
+
+    <!-- App -->
+    <color name="page_bg">#FFF2F2F2</color>
+    <color name="card_bg">#FFFFFFFF</color>
+    <color name="text_primary">#FF111111</color>
+    <color name="text_secondary">#FF777777</color>
+    <color name="divider">#FFEEEEEE</color>
+    <color name="ok">#FF2FB35A</color>
+</resources>

@@ -72,6 +72,7 @@ class MediaListenerService : NotificationListenerService() {
     }
 
     private fun watch(list: List<MediaController>) {
+        Settings.markSeen(this, list.map { it.packageName })
         watched.forEach { (c, cb) -> c.unregisterCallback(cb) }
         watched.clear()
         for (c in list) {

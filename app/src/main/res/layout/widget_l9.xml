@@ -1,0 +1,94 @@
+<!-- Style 9: the cover as a round disc coming out of the right edge. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    style="@style/W.Root">
+
+    <ImageView
+        android:id="@+id/bg_image"
+        style="@style/W.Bg" />
+
+    <ImageView
+        android:id="@+id/cover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0.6"
+            android:orientation="vertical"
+            android:paddingStart="18dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="10dp">
+
+            <include layout="@layout/w_chips_compact" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+            <TextView
+                android:id="@+id/title"
+                style="@style/W.Title"
+                android:text="@string/sample_title" />
+
+            <TextView
+                android:id="@+id/artist"
+                style="@style/W.Artist"
+                android:text="@string/sample_artist" />
+
+            <include
+                layout="@layout/w_progress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView android:id="@+id/slot1" style="@style/W.Slot" />
+                <ImageView android:id="@+id/btn_prev" style="@style/W.Btn" android:contentDescription="@string/previous" android:src="@drawable/ic_prev" />
+            <FrameLayout
+                android:id="@+id/btn_play"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/play_bg_md">
+
+                <ImageView
+                    android:id="@+id/play_icon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/play_pause"
+                    android:src="@drawable/ic_play" />
+            </FrameLayout>
+                <ImageView android:id="@+id/btn_next" style="@style/W.Btn" android:contentDescription="@string/next" android:src="@drawable/ic_next" />
+                <ImageView android:id="@+id/slot2" style="@style/W.Slot" />
+
+                <include
+                    layout="@layout/w_resume"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0.4" />
+    </LinearLayout>
+</FrameLayout>

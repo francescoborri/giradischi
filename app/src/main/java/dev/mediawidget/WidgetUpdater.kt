@@ -7,40 +7,65 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.os.SystemClock
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import dev.mediawidget.Settings.Background
+import dev.mediawidget.Settings.Layout
 
 /** Builds the widget's state from the current session (or the last one) and draws it. */
 object WidgetUpdater {
 
-    private data class State(
-        val access: Boolean,
-        val live: Boolean,
+    enum class Source { LIVE, LAST, SAMPLE, EMPTY, NO_ACCESS }
+
+    class State(
+        val source: Source,
         val playing: Boolean,
         val pkg: String?,
         val appName: String,
         val appIcon: Bitmap?,
         val title: String,
         val artist: String,
-        val bg: Bitmap?,
+        /** Identifies the track, for caching what is drawn from its cover. */
+        val key: String,
+        val cover: Bitmap?,
         val accent: Int,
         val positionMs: Long,
         val durationMs: Long,
         val speed: Float,
         val open: PendingIntent?,
         val device: OutputDevice.Info,
-    )
+        val extras: List<ExtraButtons.Extra>,
+    ) {
+        val live get() = source == Source.LIVE || source == Source.SAMPLE
+        val access get() = source != Source.NO_ACCESS
+
+        /** Changes whenever the widget would look different (except for the progress). */
+        val signature get() = listOf(source, playing, pkg, key, title, device.name).joinToString("|")
+    }
 
     private val SIZE_SMALL = SizeF(180f, 50f)
     private val SIZE_LARGE = SizeF(250f, 130f)
 
-    /** In-memory cache of the last rendered background, keyed by track. */
-    private var bgKey: String? = null
-    private var bgCache: BackgroundRenderer.Result? = null
+    private const val OFF_ICON = 0xFF3A3A3A.toInt()
+
+    /** Views shown only while a session is live. */
+    private val LIVE_ONLY = intArrayOf(R.id.btn_prev, R.id.btn_next, R.id.progress_row, R.id.progress, R.id.time_row)
+    private val SLOTS = intArrayOf(R.id.slot1, R.id.slot2)
+
+    // For the "System colours" background.
+    private val TEXTS = intArrayOf(
+        R.id.title, R.id.artist, R.id.app_name, R.id.device_name, R.id.position, R.id.duration,
+        R.id.resume_text, R.id.sep1, R.id.sep2, R.id.sep3,
+    )
+    private val ICONS = intArrayOf(
+        R.id.device_icon, R.id.btn_prev, R.id.btn_next, R.id.resume_icon, R.id.slot1, R.id.slot2,
+    )
 
     private fun ids(ctx: Context): IntArray = AppWidgetManager.getInstance(ctx)
         .getAppWidgetIds(ComponentName(ctx, MediaWidgetProvider::class.java))
@@ -50,9 +75,11 @@ object WidgetUpdater {
         val ids = ids(ctx)
         if (ids.isEmpty()) return false
         val s = buildState(ctx)
+        val layout = Settings.layout(ctx)
+        val bg = Settings.background(ctx)
         AppWidgetManager.getInstance(ctx).updateAppWidget(
             ids,
-            RemoteViews(mapOf(SIZE_SMALL to views(ctx, s, false), SIZE_LARGE to views(ctx, s, true))),
+            RemoteViews(mapOf(SIZE_SMALL to views(ctx, s, layout, bg, false), SIZE_LARGE to views(ctx, s, layout, bg, true))),
         )
         return s.playing
     }
@@ -67,33 +94,42 @@ object WidgetUpdater {
         val playing = SessionHub.isPlaying(c)
         val speed = c.playbackState?.playbackSpeed ?: 1f
         val small = RemoteViews(ctx.packageName, R.layout.widget_small)
-        val large = RemoteViews(ctx.packageName, R.layout.widget_large)
+        val large = RemoteViews(ctx.packageName, Settings.layout(ctx).res)
         setProgress(large, pos, duration, playing, speed)
         AppWidgetManager.getInstance(ctx).partiallyUpdateAppWidget(
             ids, RemoteViews(mapOf(SIZE_SMALL to small, SIZE_LARGE to large)),
         )
     }
 
-    private fun buildState(ctx: Context): State {
+    /** The large widget as it would look with these styles, for the app's previews. */
+    fun preview(ctx: Context, s: State, layout: Layout, bg: Background): RemoteViews =
+        views(ctx, s, layout, bg, true)
+
+    /** What the widget shows now; an example track when there is nothing to show. */
+    fun stateForPreview(ctx: Context): State {
+        val s = buildState(ctx)
+        return if (s.pkg != null) s else sampleState(ctx, s.device)
+    }
+
+    fun buildState(ctx: Context): State {
         val sessions = SessionHub.sessions(ctx)
-        val c = sessions?.let { SessionHub.select(it) }
+        val c = sessions?.let { SessionHub.select(ctx, it) }
         val device = OutputDevice.current(ctx, c)
-        if (sessions == null) {
-            return emptyState(ctx, access = false, device = device)
-        }
+        if (sessions == null) return emptyState(ctx, Source.NO_ACCESS, device)
         if (c != null) return liveState(ctx, c, device)
 
-        val last = LastPlayed.load(ctx) ?: return emptyState(ctx, access = true, device = device)
-        val bg = if (bgKey == last.key && bgCache != null) bgCache!!.bitmap else LastPlayed.loadBackground(ctx)
+        val last = LastPlayed.load(ctx) ?: return emptyState(ctx, Source.EMPTY, device)
         return State(
-            access = true, live = false, playing = false,
+            source = Source.LAST, playing = false,
             pkg = last.pkg, appName = AppInfo.label(ctx, last.pkg), appIcon = AppInfo.icon(ctx, last.pkg),
             title = last.title, artist = last.artist,
-            bg = bg, accent = last.accent,
+            key = last.key, cover = LastPlayed.loadCover(ctx, last.key), accent = last.accent,
             positionMs = 0, durationMs = 0, speed = 1f,
-            open = AppInfo.launchIntent(ctx, last.pkg), device = device,
+            open = AppInfo.launchIntent(ctx, last.pkg), device = device, extras = emptyList(),
         )
     }
+
+    private var lastSavedKey: String? = null
 
     private fun liveState(ctx: Context, c: MediaController, device: OutputDevice.Info): State {
         val md = c.metadata
@@ -111,106 +147,159 @@ object WidgetUpdater {
             ?: md?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
 
         val key = listOf(c.packageName, title, artist, cover?.width, cover?.height).joinToString("|")
-        if (key != bgKey) {
-            bgKey = key
-            bgCache = cover?.let { runCatching { BackgroundRenderer.render(it) }.getOrNull() }
-            LastPlayed.save(
-                ctx,
-                LastPlayed.Entry(key, c.packageName, title, artist, bgCache?.accent ?: DEFAULT_ACCENT),
-                bgCache?.bitmap,
-            )
+        val accent = Art.accent(key, cover)
+        if (key != lastSavedKey) {
+            lastSavedKey = key
+            LastPlayed.save(ctx, LastPlayed.Entry(key, c.packageName, title, artist, accent), cover)
         }
 
         return State(
-            access = true, live = true, playing = SessionHub.isPlaying(c),
+            source = Source.LIVE, playing = SessionHub.isPlaying(c),
             pkg = c.packageName,
             appName = AppInfo.label(ctx, c.packageName), appIcon = AppInfo.icon(ctx, c.packageName),
             title = title, artist = artist,
-            bg = bgCache?.bitmap, accent = bgCache?.accent ?: DEFAULT_ACCENT,
+            key = key, cover = cover, accent = accent,
             positionMs = SessionHub.positionMs(c),
             durationMs = md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0,
             speed = c.playbackState?.playbackSpeed ?: 1f,
             open = c.sessionActivity ?: AppInfo.launchIntent(ctx, c.packageName),
             device = device,
+            extras = ExtraButtons.forSession(ctx, c),
         )
     }
 
-    private fun emptyState(ctx: Context, access: Boolean, device: OutputDevice.Info) = State(
-        access = access, live = false, playing = false, pkg = null,
-        appName = "", appIcon = null,
-        title = ctx.getString(if (access) R.string.empty_title else R.string.no_access_title),
-        artist = ctx.getString(if (access) R.string.empty_subtitle else R.string.no_access_subtitle),
-        bg = null, accent = DEFAULT_ACCENT, positionMs = 0, durationMs = 0, speed = 1f,
-        open = if (access) null else activityIntent(ctx, Intent(ctx, MainActivity::class.java), 10),
-        device = device,
-    )
+    private fun emptyState(ctx: Context, source: Source, device: OutputDevice.Info): State {
+        val access = source != Source.NO_ACCESS
+        return State(
+            source = source, playing = false, pkg = null,
+            appName = "", appIcon = null,
+            title = ctx.getString(if (access) R.string.empty_title else R.string.no_access_title),
+            artist = ctx.getString(if (access) R.string.empty_subtitle else R.string.no_access_subtitle),
+            key = "", cover = null, accent = DEFAULT_ACCENT, positionMs = 0, durationMs = 0, speed = 1f,
+            open = if (access) null else activityIntent(ctx, Intent(ctx, MainActivity::class.java), 10),
+            device = device, extras = emptyList(),
+        )
+    }
 
-    private fun views(ctx: Context, s: State, large: Boolean): RemoteViews {
-        val rv = RemoteViews(ctx.packageName, if (large) R.layout.widget_large else R.layout.widget_small)
+    private fun sampleState(ctx: Context, device: OutputDevice.Info): State {
+        val cover = SampleArt.cover
+        return State(
+            source = Source.SAMPLE, playing = true, pkg = ctx.packageName,
+            appName = ctx.getString(R.string.sample_app), appIcon = null,
+            title = ctx.getString(R.string.sample_title), artist = ctx.getString(R.string.sample_artist),
+            key = "sample", cover = cover, accent = Art.accent("sample", cover),
+            positionMs = 57_000, durationMs = 115_000, speed = 1f,
+            open = null, device = device, extras = emptyList(),
+        )
+    }
 
-        if (s.bg != null) {
-            rv.setImageViewBitmap(R.id.bg_image, s.bg)
+    private fun views(ctx: Context, s: State, layout: Layout, bg: Background, large: Boolean): RemoteViews {
+        val rv = RemoteViews(ctx.packageName, if (large) layout.res else R.layout.widget_small)
+        val off = !s.live
+        val system = bg == Background.SYSTEM
+
+        // Background
+        val bgBitmap = if (system) null else Art.background(s.key, s.cover, bg, off)
+        if (bgBitmap != null) {
+            rv.setImageViewBitmap(R.id.bg_image, bgBitmap)
             rv.setViewVisibility(R.id.bg_image, View.VISIBLE)
         } else {
             rv.setViewVisibility(R.id.bg_image, View.GONE)
+        }
+        if (system) tintSystem(rv, off)
+
+        // Cover tile or disc
+        if (large && (layout == Layout.COVER || layout == Layout.DISC)) {
+            val art = if (layout == Layout.COVER) Art.tile(s.key, s.cover, off) else Art.disc(s.key, s.cover, off)
+            if (art != null) {
+                rv.setImageViewBitmap(R.id.cover, art)
+                rv.setViewVisibility(R.id.cover, View.VISIBLE)
+            } else {
+                rv.setViewVisibility(R.id.cover, View.GONE)
+            }
         }
 
         rv.setTextViewText(R.id.title, s.title)
         rv.setTextViewText(R.id.artist, s.artist)
         rv.setViewVisibility(R.id.artist, if (s.artist.isBlank()) View.GONE else View.VISIBLE)
-
         s.open?.let { rv.setOnClickPendingIntent(R.id.widget_root, it) }
 
-        // Play button: always present once access is granted; it resumes when nothing is live.
-        val showControls = s.access && s.pkg != null
-        rv.setViewVisibility(R.id.btn_play, if (showControls) View.VISIBLE else View.GONE)
-        rv.setImageViewResource(R.id.play_icon, if (s.playing) R.drawable.ic_pause else R.drawable.ic_play)
-        rv.setInt(R.id.play_icon, "setColorFilter", s.accent)
-        rv.setOnClickPendingIntent(R.id.btn_play, broadcast(ctx, MediaWidgetProvider.ACTION_PLAY_PAUSE, 1))
-
-        if (large) {
-            // App chip
-            if (s.pkg != null) {
-                rv.setViewVisibility(R.id.chip_app, View.VISIBLE)
-                rv.setTextViewText(R.id.app_name, s.appName)
-                if (s.appIcon != null) rv.setImageViewBitmap(R.id.app_icon, s.appIcon)
-                else rv.setImageViewResource(R.id.app_icon, R.drawable.ic_music)
-                s.open?.let { rv.setOnClickPendingIntent(R.id.chip_app, it) }
-            } else {
-                rv.setViewVisibility(R.id.chip_app, View.INVISIBLE)
-            }
-
-            // Output device chip
-            rv.setTextViewText(R.id.device_name, s.device.name)
-            rv.setImageViewResource(R.id.device_icon, s.device.icon)
-            rv.setOnClickPendingIntent(
-                R.id.chip_device,
-                activityIntent(
-                    ctx,
-                    Intent(ctx, OutputSwitcherActivity::class.java)
-                        .putExtra(OutputSwitcherActivity.EXTRA_PACKAGE, s.pkg),
-                    11,
-                ),
-            )
-
-            // Progress row: only while a session is live.
-            rv.setViewVisibility(R.id.progress_row, if (s.live) View.VISIBLE else View.GONE)
-            if (s.live) {
-                setProgress(rv, s.positionMs, s.durationMs, s.playing, s.speed)
-                rv.setTextViewText(R.id.duration, formatTime(s.durationMs))
-                rv.setOnClickPendingIntent(R.id.btn_prev, broadcast(ctx, MediaWidgetProvider.ACTION_PREV, 2))
-                rv.setOnClickPendingIntent(R.id.btn_next, broadcast(ctx, MediaWidgetProvider.ACTION_NEXT, 3))
-            }
-        } else {
+        // App
+        if (s.pkg != null) {
+            rv.setViewVisibility(R.id.chip_app, View.VISIBLE)
+            rv.setTextViewText(R.id.app_name, s.appName)
             if (s.appIcon != null) rv.setImageViewBitmap(R.id.app_icon, s.appIcon)
             else rv.setImageViewResource(R.id.app_icon, R.drawable.ic_music)
-            val nav = if (s.live) View.VISIBLE else View.GONE
-            rv.setViewVisibility(R.id.btn_prev, nav)
-            rv.setViewVisibility(R.id.btn_next, nav)
+            s.open?.let { rv.setOnClickPendingIntent(R.id.chip_app, it) }
+        } else {
+            rv.setViewVisibility(R.id.chip_app, View.INVISIBLE)
+            rv.setViewVisibility(R.id.sep1, View.INVISIBLE)
+            if (!large) rv.setImageViewResource(R.id.app_icon, R.drawable.ic_music)
+        }
+
+        // Output device
+        rv.setTextViewText(R.id.device_name, s.device.name)
+        rv.setImageViewResource(R.id.device_icon, s.device.icon)
+        rv.setOnClickPendingIntent(
+            R.id.chip_device,
+            activityIntent(
+                ctx,
+                Intent(ctx, OutputSwitcherActivity::class.java).putExtra(OutputSwitcherActivity.EXTRA_PACKAGE, s.pkg),
+                11,
+            ),
+        )
+
+        // Play button: present once access is granted and there is something to play or resume.
+        val canPlay = s.access && s.pkg != null
+        rv.setViewVisibility(R.id.btn_play, if (canPlay) View.VISIBLE else View.GONE)
+        rv.setImageViewResource(R.id.play_icon, if (s.playing) R.drawable.ic_pause else R.drawable.ic_play)
+        if (!system) rv.setInt(R.id.play_icon, "setColorFilter", if (off) OFF_ICON else s.accent)
+        rv.setOnClickPendingIntent(R.id.btn_play, broadcast(ctx, MediaWidgetProvider.ACTION_PLAY_PAUSE, 1))
+
+        // Live controls, or "Resume on <app>"
+        val liveVis = if (s.live) View.VISIBLE else View.GONE
+        for (id in LIVE_ONLY) rv.setViewVisibility(id, liveVis)
+        val resume = off && canPlay
+        rv.setViewVisibility(R.id.resume_row, if (resume) View.VISIBLE else View.GONE)
+        if (resume) {
+            rv.setTextViewText(R.id.resume_text, ctx.getString(R.string.resume_on, s.appName))
+            if (!large) rv.setViewVisibility(R.id.artist, View.GONE)
+        }
+        if (s.live) {
+            setProgress(rv, s.positionMs, s.durationMs, s.playing, s.speed)
+            rv.setTextViewText(R.id.duration, formatTime(s.durationMs))
             rv.setOnClickPendingIntent(R.id.btn_prev, broadcast(ctx, MediaWidgetProvider.ACTION_PREV, 2))
             rv.setOnClickPendingIntent(R.id.btn_next, broadcast(ctx, MediaWidgetProvider.ACTION_NEXT, 3))
         }
+
+        // Extra buttons (reserved slots)
+        val extras = if (s.live && large) s.extras else emptyList()
+        SLOTS.forEachIndexed { i, id ->
+            val e = extras.getOrNull(i)
+            if (e == null) {
+                rv.setViewVisibility(id, View.GONE)
+            } else {
+                rv.setViewVisibility(id, View.VISIBLE)
+                rv.setImageViewIcon(id, e.icon)
+                rv.setContentDescription(id, e.description)
+                rv.setOnClickPendingIntent(id, e.intent)
+            }
+        }
         return rv
+    }
+
+    /** Colours for the "System colours" background, resolved by the launcher (light/dark, palette). */
+    private fun tintSystem(rv: RemoteViews, off: Boolean) {
+        rv.setColorStateList(R.id.widget_root, "setBackgroundTintList", if (off) R.color.sys_bg_off else R.color.sys_bg)
+        for (id in TEXTS) rv.setColorStateList(id, "setTextColor", R.color.sys_fg)
+        for (id in ICONS) rv.setColorStateList(id, "setImageTintList", R.color.sys_fg)
+        for (id in intArrayOf(R.id.chip_app, R.id.chip_device)) {
+            rv.setColorStateList(id, "setBackgroundTintList", R.color.sys_chip)
+        }
+        rv.setColorStateList(R.id.btn_play, "setBackgroundTintList", if (off) R.color.sys_play_off else R.color.sys_play)
+        rv.setColorStateList(R.id.play_icon, "setImageTintList", R.color.sys_play_icon)
+        rv.setColorStateList(R.id.progress, "setProgressTintList", R.color.sys_fg)
+        rv.setColorStateList(R.id.progress, "setProgressBackgroundTintList", R.color.sys_track)
     }
 
     private fun setProgress(rv: RemoteViews, pos: Long, duration: Long, playing: Boolean, speed: Float) {
@@ -252,6 +341,67 @@ object WidgetUpdater {
         )
 
     private const val DEFAULT_ACCENT = 0xFF2C2C2C.toInt()
+}
+
+/** Everything drawn from a cover, cached by track, style and on/off state. */
+object Art {
+    private val cache = object : LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?) = size > 24
+    }
+    private val accents = HashMap<String, Int>()
+
+    @Synchronized
+    private fun cached(key: String, make: () -> Bitmap?): Bitmap? {
+        cache[key]?.let { return it }
+        val b = runCatching { make() }.getOrNull() ?: return null
+        cache[key] = b
+        return b
+    }
+
+    @Synchronized
+    fun accent(key: String, cover: Bitmap?): Int {
+        if (cover == null) return 0xFF2C2C2C.toInt()
+        return accents.getOrPut(key) { BackgroundRenderer.accent(cover) }
+    }
+
+    fun background(key: String, cover: Bitmap?, style: Settings.Background, off: Boolean): Bitmap? {
+        cover ?: return null
+        if (off) {
+            val on = background(key, cover, style, false) ?: return null
+            return cached("$key|bg|${style.key}|off") { BackgroundRenderer.dim(on) }
+        }
+        return cached("$key|bg|${style.key}") { BackgroundRenderer.render(cover, style) }
+    }
+
+    fun tile(key: String, cover: Bitmap?, off: Boolean): Bitmap? {
+        cover ?: return null
+        val on = cached("$key|tile") { BackgroundRenderer.tile(cover) } ?: return null
+        return if (off) cached("$key|tile|off") { BackgroundRenderer.dim(on, 0.75f) } else on
+    }
+
+    fun disc(key: String, cover: Bitmap?, off: Boolean): Bitmap? {
+        cover ?: return null
+        val on = cached("$key|disc") { BackgroundRenderer.disc(cover) } ?: return null
+        return if (off) cached("$key|disc|off") { BackgroundRenderer.dim(on, 0.75f) } else on
+    }
+}
+
+/** An example cover for the previews, drawn in code: circles in teal and orange. */
+object SampleArt {
+    val cover: Bitmap by lazy {
+        val size = 400
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        c.drawColor(0xFF1D4A47.toInt())
+        val cx = size / 2f
+        p.color = 0xFFE58A3A.toInt(); c.drawCircle(cx, cx, 170f, p)
+        p.color = 0xFF1D4A47.toInt(); c.drawOval(30f, 130f, 370f, 270f, p)
+        p.color = 0xFFF4E9D4.toInt(); c.drawCircle(cx, cx, 62f, p)
+        p.color = 0xFFB4472A.toInt(); c.drawCircle(cx, cx, 36f, p)
+        p.color = Color.argb(60, 0, 0, 0); c.drawCircle(cx, cx, 14f, p)
+        b
+    }
 }
 
 /** Name, icon and launch intent of another app. */

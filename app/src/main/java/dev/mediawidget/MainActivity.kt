@@ -1,56 +1,495 @@
 package dev.mediawidget
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.provider.Settings
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.util.TypedValue
 import android.view.Gravity
-import android.widget.Button
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
+import java.util.concurrent.Executors
+import android.provider.Settings as SystemSettings
 
-/** Only screen of the app: explains and requests notification access. */
+/**
+ * One scrolling screen: a live preview of the widget, notification access,
+ * widget and background styles, the apps the widget may show, and some information.
+ */
 class MainActivity : Activity() {
 
+    private val handler = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor()
+
     private lateinit var status: TextView
-    private lateinit var grant: Button
+    private lateinit var preview: PreviewHost
+    private lateinit var previewCaption: TextView
+    private lateinit var accessCard: LinearLayout
+    private lateinit var settingsArea: Blocker
+    private lateinit var appsCard: LinearLayout
+    private val layoutThumbs = mutableMapOf<Settings.Layout, Thumb>()
+    private val bgThumbs = mutableMapOf<Settings.Background, Thumb>()
+
+    private var lastSignature: String? = null
+    private var lastAccess: Boolean? = null
+
+    private val poll = object : Runnable {
+        override fun run() {
+            refresh(force = false)
+            handler.postDelayed(this, 2_000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val pad = (24 * resources.displayMetrics.density).toInt()
-        status = TextView(this).apply { textSize = 17f }
-        grant = Button(this).apply {
-            text = getString(R.string.grant_access)
-            setOnClickListener {
-                startActivity(
-                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                        .putExtra(
-                            Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                            SessionHub.listenerComponent(this@MainActivity).flattenToString(),
-                        )
-                )
-            }
-        }
-        setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(pad, pad, pad, pad)
-            fitsSystemWindows = true
-            addView(TextView(context).apply {
-                text = getString(R.string.app_name)
-                textSize = 26f
-                setPadding(0, 0, 0, pad / 2)
-            })
-            addView(status)
-            addView(grant)
-        })
+        setContentView(buildUi())
     }
 
     override fun onResume() {
         super.onResume()
-        val ok = SessionHub.hasAccess(this)
-        status.text = getString(if (ok) R.string.status_ok else R.string.status_missing)
-        grant.text = getString(if (ok) R.string.manage_access else R.string.grant_access)
-        WidgetUpdater.updateAll(this)
+        refresh(force = true)
+        rebuildApps()
+        handler.postDelayed(poll, 2_000)
+        updateWidgets()
     }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(poll)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        worker.shutdown()
+    }
+
+    // --- building the screen ---
+
+    private fun buildUi(): View {
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply {
+            clipToPadding = false
+            isVerticalScrollBarEnabled = false
+            addView(content)
+        }
+        // The app is drawn edge to edge: keep the content clear of the system bars and cutout.
+        scroll.setOnApplyWindowInsetsListener { _, insets ->
+            val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            content.setPadding(b.left, b.top, b.right, b.bottom + dp(24))
+            insets
+        }
+
+        // Header
+        content.addView(text(getString(R.string.app_name), 32f, primary = true).apply {
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        }, lp(top = 56, start = 26, end = 26))
+        status = text("", 13f)
+        content.addView(status, lp(top = 4, start = 26, end = 26, bottom = 24))
+
+        // Live preview
+        preview = PreviewHost(this, dp(360), dp(176))
+        previewCaption = text("", 12.5f).apply { gravity = Gravity.CENTER }
+        content.addView(card().apply {
+            setPadding(dp(14), dp(14), dp(14), dp(12))
+            addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(previewCaption, lp(top = 10))
+        }, cardLp())
+
+        // Notification access
+        accessCard = card()
+        content.addView(accessCard, cardLp())
+
+        // Everything below needs access
+        settingsArea = Blocker(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(settingsArea)
+
+        settingsArea.addView(section(R.string.section_layout))
+        settingsArea.addView(thumbRow(Settings.Layout.entries, layoutThumbs) { l ->
+            Settings.setLayout(this, l)
+            refresh(force = true)
+            updateWidgets()
+        }, cardLp())
+
+        settingsArea.addView(section(R.string.section_background))
+        settingsArea.addView(thumbRow(Settings.Background.entries, bgThumbs) { b ->
+            Settings.setBackground(this, b)
+            refresh(force = true)
+            updateWidgets()
+        }, cardLp())
+
+        settingsArea.addView(section(R.string.section_apps))
+        appsCard = card()
+        settingsArea.addView(appsCard, cardLp())
+
+        settingsArea.addView(section(R.string.section_info))
+        settingsArea.addView(card().apply {
+            addView(row(getString(R.string.info_add_widget), getString(R.string.info_add_widget_body)).apply {
+                setOnClickListener { pinWidget() }
+            })
+            addView(divider())
+            addView(row(getString(R.string.info_version), versionName()))
+        }, cardLp())
+
+        return scroll
+    }
+
+    private fun <T> thumbRow(items: List<T>, into: MutableMap<T, Thumb>, onPick: (T) -> Unit): View {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (item in items) {
+            val t = Thumb(this, labelOf(item))
+            t.setOnClickListener { onPick(item) }
+            into[item] = t
+            row.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(8)
+            })
+        }
+        val hs = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(dp(10), dp(12), dp(2), dp(10))
+            addView(row)
+        }
+        return card().apply {
+            setPadding(0, 0, 0, 0)
+            addView(hs)
+        }
+    }
+
+    private fun labelOf(item: Any?): String = when (item) {
+        is Settings.Layout -> getString(item.label)
+        is Settings.Background -> getString(item.label)
+        else -> ""
+    }
+
+    // --- refreshing ---
+
+    /** Redraws previews when what is playing changed, or always when [force]. */
+    private fun refresh(force: Boolean) {
+        val s = WidgetUpdater.stateForPreview(this)
+        val access = s.access
+        if (access != lastAccess) {
+            lastAccess = access
+            buildAccessCard(access)
+            settingsArea.blocked = !access
+            settingsArea.alpha = if (access) 1f else 0.38f
+            status.text = getString(if (access) R.string.status_ready else R.string.status_setup)
+        }
+        if (!force && s.signature == lastSignature) return
+        lastSignature = s.signature
+
+        val layout = Settings.layout(this)
+        val bg = Settings.background(this)
+        previewCaption.setText(
+            when (s.source) {
+                WidgetUpdater.Source.LIVE -> R.string.preview_live
+                WidgetUpdater.Source.LAST -> R.string.preview_last
+                else -> R.string.preview_sample
+            },
+        )
+        preview.show(WidgetUpdater.preview(this, s, layout, bg))
+        for ((l, t) in layoutThumbs) {
+            t.host.show(WidgetUpdater.preview(this, s, l, bg))
+            t.chosen = l == layout
+        }
+        for ((b, t) in bgThumbs) {
+            t.host.show(WidgetUpdater.preview(this, s, layout, b))
+            t.chosen = b == bg
+        }
+    }
+
+    private fun updateWidgets() {
+        val app = applicationContext
+        worker.execute { runCatching { WidgetUpdater.updateAll(app) } }
+    }
+
+    private fun buildAccessCard(access: Boolean) {
+        accessCard.removeAllViews()
+        if (access) {
+            val r = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            r.addView(dot(R.drawable.ic_check, getColor(R.color.ok)))
+            r.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(getString(R.string.access_ok_title), 15f, primary = true, bold = true))
+                addView(text(getString(R.string.access_ok_body), 12.5f))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14) })
+            r.addView(text(getString(R.string.access_manage), 13f, bold = true).apply {
+                setTextColor(accent())
+                setPadding(dp(10), dp(8), dp(4), dp(8))
+                setOnClickListener { openAccessSettings() }
+            })
+            accessCard.addView(r)
+        } else {
+            val head = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            head.addView(dot(R.drawable.ic_bell, accent()))
+            head.addView(text(getString(R.string.access_missing_title), 15f, primary = true, bold = true), lp(start = 14))
+            accessCard.addView(head)
+            accessCard.addView(text(getString(R.string.access_missing_body), 13f), lp(top = 10))
+            accessCard.addView(text(getString(R.string.access_grant), 14f, bold = true).apply {
+                setTextColor(0xFFFFFFFF.toInt())
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(20).toFloat()
+                    setColor(accent())
+                }
+                setPadding(dp(20), dp(11), dp(20), dp(11))
+                setOnClickListener { openAccessSettings() }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(14)
+            })
+        }
+    }
+
+    private fun rebuildApps() {
+        appsCard.removeAllViews()
+        appsCard.addView(text(getString(R.string.apps_body), 12.5f))
+        val all = AppCatalog.candidates(this)
+        val allowed = Settings.allowed(this)
+        for ((group, entries) in listOf(
+            R.string.apps_suggested to all.filter { it.suggested },
+            R.string.apps_others to all.filter { !it.suggested },
+        )) {
+            if (entries.isEmpty()) continue
+            appsCard.addView(text(getString(group), 12.5f, bold = true), lp(top = 14, bottom = 2))
+            entries.forEachIndexed { i, e ->
+                if (i > 0) appsCard.addView(divider())
+                appsCard.addView(appRow(e, e.pkg in allowed))
+            }
+        }
+        appsCard.addView(divider())
+        val add = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, dp(4))
+            setOnClickListener { pickOtherApp(all.map { it.pkg }.toSet()) }
+        }
+        add.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_add)
+            imageTintList = ColorStateList.valueOf(accent())
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }, LinearLayout.LayoutParams(dp(32), dp(32)))
+        add.addView(text(getString(R.string.apps_add), 14.5f).apply { setTextColor(accent()) }, lp(start = 12))
+        appsCard.addView(add)
+    }
+
+    private fun appRow(e: AppCatalog.Entry, on: Boolean): View {
+        val sw = Switch(this).apply {
+            isChecked = on
+            setOnCheckedChangeListener { _, checked ->
+                Settings.setAllowed(this@MainActivity, e.pkg, checked)
+                refresh(force = true)
+                updateWidgets()
+            }
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(9), 0, dp(9))
+            addView(ImageView(this@MainActivity).apply { setImageDrawable(e.icon) }, LinearLayout.LayoutParams(dp(32), dp(32)))
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(e.label, 14.5f, primary = true))
+                addView(text(getString(e.reason), 12f))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
+            addView(sw)
+            setOnClickListener { sw.toggle() }
+        }
+    }
+
+    private fun pickOtherApp(exclude: Set<String>) {
+        val others = AppCatalog.others(this, exclude)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.apps_add_title)
+            .setItems(others.map { it.second }.toTypedArray()) { _, i ->
+                Settings.addManual(this, others[i].first)
+                rebuildApps()
+                refresh(force = true)
+                updateWidgets()
+            }
+            .show()
+    }
+
+    // --- actions ---
+
+    private fun openAccessSettings() {
+        val cn = SessionHub.listenerComponent(this)
+        val detail = Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+            .putExtra(SystemSettings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, cn.flattenToString())
+        runCatching { startActivity(detail) }
+            .onFailure { runCatching { startActivity(Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
+    }
+
+    private fun pinWidget() {
+        val mgr = getSystemService(AppWidgetManager::class.java)
+        if (mgr.isRequestPinAppWidgetSupported) {
+            mgr.requestPinAppWidget(ComponentName(this, MediaWidgetProvider::class.java), null, null)
+        }
+    }
+
+    private fun versionName(): String =
+        runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+
+    // --- small view helpers ---
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun accent(): Int {
+        val tv = TypedValue()
+        theme.resolveAttribute(android.R.attr.colorAccent, tv, true)
+        return tv.data
+    }
+
+    private fun text(s: String, sp: Float, primary: Boolean = false, bold: Boolean = false) = TextView(this).apply {
+        text = s
+        textSize = sp
+        setTextColor(getColor(if (primary) R.color.text_primary else R.color.text_secondary))
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+        setLineSpacing(0f, 1.15f)
+    }
+
+    private fun section(title: Int) = text(getString(title), 13f, bold = true).apply {
+        setTextColor(accent())
+        layoutParams = lp(top = 20, start = 30, end = 30, bottom = 8)
+    }
+
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            cornerRadius = dp(24).toFloat()
+            setColor(getColor(R.color.card_bg))
+        }
+        setPadding(dp(18), dp(16), dp(18), dp(16))
+    }
+
+    private fun cardLp() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        marginStart = dp(14); marginEnd = dp(14); bottomMargin = dp(14)
+    }
+
+    private fun lp(top: Int = 0, start: Int = 0, end: Int = 0, bottom: Int = 0) =
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(top); marginStart = dp(start); marginEnd = dp(end); bottomMargin = dp(bottom)
+        }
+
+    private fun row(title: String, subtitle: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, dp(8), 0, dp(8))
+        addView(text(title, 14.5f, primary = true))
+        addView(text(subtitle, 12f))
+    }
+
+    private fun divider() = View(this).apply {
+        setBackgroundColor(getColor(R.color.divider))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+    }
+
+    private fun dot(icon: Int, color: Int) = FrameLayout(this).apply {
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(color)
+        }
+        addView(ImageView(this@MainActivity).apply { setImageResource(icon) },
+            FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+        layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+    }
+
+    /** A thumbnail of the widget with its label; outlined when selected. */
+    private inner class Thumb(ctx: Context, label: String) : LinearLayout(ctx) {
+        val host = PreviewHost(ctx, dp(360), dp(176))
+        private val frame = FrameLayout(ctx).apply { setPadding(dp(3), dp(3), dp(3), dp(3)) }
+        private val caption = TextView(ctx).apply {
+            text = label
+            textSize = 11.5f
+            gravity = Gravity.CENTER
+        }
+
+        var chosen: Boolean = false
+            set(v) {
+                field = v
+                frame.background = if (v) GradientDrawable().apply {
+                    cornerRadius = dp(16).toFloat()
+                    setStroke(dp(2), accent())
+                } else null
+                caption.setTextColor(if (v) accent() else getColor(R.color.text_secondary))
+                caption.setTypeface(null, if (v) Typeface.BOLD else Typeface.NORMAL)
+            }
+
+        init {
+            orientation = VERTICAL
+            frame.addView(host, FrameLayout.LayoutParams(dp(132), ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(frame)
+            addView(caption, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(4)
+            })
+            chosen = false
+        }
+
+        override fun onInterceptTouchEvent(ev: MotionEvent) = true
+    }
+
+    /** Area that ignores touches while notification access is missing. */
+    private class Blocker(ctx: Context) : LinearLayout(ctx) {
+        var blocked = false
+        override fun onInterceptTouchEvent(ev: MotionEvent) = blocked || super.onInterceptTouchEvent(ev)
+        override fun onTouchEvent(ev: MotionEvent) = blocked || super.onTouchEvent(ev)
+    }
+}
+
+/**
+ * Shows a widget's RemoteViews at its real size, scaled down to fit the width it is given.
+ * Touches never reach the widget: its buttons would control the music.
+ */
+class PreviewHost(ctx: Context, private val widgetW: Int, private val widgetH: Int) : FrameLayout(ctx) {
+
+    fun show(rv: android.widget.RemoteViews) {
+        try {
+            val v = rv.apply(context, this)
+            removeAllViews()
+            addView(v, LayoutParams(widgetW, widgetH))
+        } catch (e: Exception) {
+            Log.e("MediaWidget", "Preview failed", e)
+        }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val scale = w.toFloat() / widgetW
+        for (i in 0 until childCount) {
+            val c = getChildAt(i)
+            c.measure(
+                MeasureSpec.makeMeasureSpec(widgetW, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(widgetH, MeasureSpec.EXACTLY),
+            )
+            c.pivotX = 0f; c.pivotY = 0f
+            c.scaleX = scale; c.scaleY = scale
+        }
+        setMeasuredDimension(w, (widgetH * scale).toInt())
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        for (i in 0 until childCount) getChildAt(i).layout(0, 0, widgetW, widgetH)
+    }
+
+    override fun onInterceptTouchEvent(ev: MotionEvent) = true
+    override fun onTouchEvent(ev: MotionEvent) = false
 }

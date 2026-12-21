@@ -1,0 +1,51 @@
+<!-- App chip on the left, output device chip on the right. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/chip_app"
+        style="@style/W.Chip"
+        android:paddingStart="5dp">
+
+        <ImageView
+            android:id="@+id/app_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_music" />
+
+        <TextView
+            android:id="@+id/app_name"
+            style="@style/W.Label"
+            android:layout_marginStart="7dp"
+            android:maxWidth="120dp"
+            android:text="@string/sample_app" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:id="@+id/chip_device"
+        style="@style/W.Chip"
+        android:paddingStart="10dp">
+
+        <ImageView
+            android:id="@+id/device_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_phone" />
+
+        <TextView
+            android:id="@+id/device_name"
+            style="@style/W.Label"
+            android:layout_marginStart="6dp"
+            android:maxWidth="130dp"
+            android:text="@string/output_phone" />
+    </LinearLayout>
+</LinearLayout>

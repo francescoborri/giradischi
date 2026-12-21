@@ -1,0 +1,23 @@
+<!-- "Resume on <app>": shown instead of the progress when nothing is playing. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/resume_row"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone">
+
+    <ImageView
+        android:id="@+id/resume_icon"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_replay" />
+
+    <TextView
+        android:id="@+id/resume_text"
+        style="@style/W.Label"
+        android:layout_marginStart="8dp"
+        android:alpha="0.9"
+        android:text="@string/resume_on" />
+</LinearLayout>

@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Visibility of other apps: launcher apps (names, icons, launch intents)
-         and media apps exposing a MediaBrowserService (playback resumption). -->
+         and media apps (playback resumption, list of apps the widget may show). -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -10,6 +10,9 @@
         </intent>
         <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MEDIA_BUTTON" />
         </intent>
     </queries>
 
@@ -21,7 +24,8 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:theme="@style/AppTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
