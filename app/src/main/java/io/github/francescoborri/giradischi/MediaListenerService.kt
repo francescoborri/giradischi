@@ -1,4 +1,4 @@
-package dev.mediawidget
+package io.github.francescoborri.giradischi
 
 import android.content.BroadcastReceiver
 import android.content.Context

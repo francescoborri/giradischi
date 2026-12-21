@@ -1,4 +1,4 @@
-package dev.mediawidget
+package io.github.francescoborri.giradischi
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -15,8 +15,8 @@ import android.os.SystemClock
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import dev.mediawidget.Settings.Background
-import dev.mediawidget.Settings.Layout
+import io.github.francescoborri.giradischi.Settings.Background
+import io.github.francescoborri.giradischi.Settings.Layout
 
 /** Builds the widget's state from the current session (or the last one) and draws it. */
 object WidgetUpdater {

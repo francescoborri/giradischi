@@ -1,4 +1,4 @@
-package dev.mediawidget
+package io.github.francescoborri.giradischi
 
 import android.app.PendingIntent
 import android.content.Context

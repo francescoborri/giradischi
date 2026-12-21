@@ -1,4 +1,4 @@
-package dev.mediawidget
+package io.github.francescoborri.giradischi
 
 import android.content.ComponentName
 import android.content.Context

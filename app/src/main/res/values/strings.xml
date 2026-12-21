@@ -1,69 +1,82 @@
 <resources>
-    <string name="app_name">Media Widget</string>
-    <string name="widget_description">Controlla la musica o il video in riproduzione</string>
+    <string name="app_name" translatable="false">Giradischi</string>
+    <string name="widget_description">Control the music or video that is playing</string>
 
     <!-- Widget -->
-    <string name="empty_title">Nessuna riproduzione</string>
-    <string name="empty_subtitle">Avvia la musica da un\'app</string>
-    <string name="no_access_title">Accesso necessario</string>
-    <string name="no_access_subtitle">Tocca per concedere l\'accesso alle notifiche</string>
-    <string name="resume_on">Riprendi su %1$s</string>
-    <string name="play_pause">Riproduci o metti in pausa</string>
-    <string name="previous">Precedente</string>
-    <string name="next">Successivo</string>
-    <string name="output_device">Dispositivo di uscita</string>
-    <string name="output_phone">Telefono</string>
+    <string name="empty_title">Nothing playing</string>
+    <string name="empty_subtitle">Start some music from an app</string>
+    <string name="no_access_title">Access needed</string>
+    <string name="no_access_subtitle">Tap to allow notification access</string>
+    <string name="resume_on">Resume on %1$s</string>
+    <string name="play_pause">Play or pause</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="output_device">Output device</string>
+    <string name="output_phone">Phone</string>
     <string name="output_bluetooth">Bluetooth</string>
-    <string name="output_wired">Cuffie</string>
-    <string name="output_external">Uscita esterna</string>
-    <string name="output_remote">Trasmissione</string>
-    <string name="sample_title">Titolo del brano</string>
-    <string name="sample_artist">Artista</string>
-    <string name="sample_app">App musicale</string>
+    <string name="output_wired">Headphones</string>
+    <string name="output_external">External output</string>
+    <string name="output_remote">Casting</string>
+    <string name="sample_title">Song title</string>
+    <string name="sample_artist">Artist</string>
+    <string name="sample_app">Music app</string>
 
     <!-- Styles -->
-    <string name="layout_buttons_right">Tasti a destra</string>
-    <string name="layout_big_play">Play grande</string>
-    <string name="layout_cover">Copertina</string>
+    <string name="layout_buttons_right">Buttons right</string>
+    <string name="layout_big_play">Big play</string>
+    <string name="layout_cover">Cover</string>
     <string name="layout_minimal">Minimal</string>
-    <string name="layout_edge_line">Linea</string>
-    <string name="layout_disc">Disco</string>
+    <string name="layout_edge_line">Line</string>
+    <string name="layout_disc">Disc</string>
     <string name="layout_poster">Poster</string>
-    <string name="bg_blurred">Sfocata</string>
-    <string name="bg_side_fade">Dissolvenza</string>
-    <string name="bg_film">Pellicola</string>
-    <string name="bg_solid">Tinta unita</string>
-    <string name="bg_system">Sistema</string>
+    <string name="bg_blurred">Blurred</string>
+    <string name="bg_side_fade">Side fade</string>
+    <string name="bg_film">Film</string>
+    <string name="bg_solid">Solid colour</string>
+    <string name="bg_system">System</string>
 
     <!-- App -->
-    <string name="status_ready">Pronto</string>
-    <string name="status_setup">Configurazione necessaria</string>
-    <string name="preview_live">Anteprima: cosa è in riproduzione adesso</string>
-    <string name="preview_last">Anteprima: l\'ultima cosa che hai ascoltato</string>
-    <string name="preview_sample">Anteprima di esempio</string>
-    <string name="access_ok_title">Accesso alle notifiche attivo</string>
-    <string name="access_ok_body">Il widget vede cosa è in riproduzione</string>
-    <string name="access_manage">Gestisci</string>
-    <string name="access_missing_title">Serve l\'accesso alle notifiche</string>
-    <string name="access_missing_body">Android lo richiede per vedere i controlli multimediali delle altre app. Il widget non legge né conserva le tue notifiche.</string>
-    <string name="access_grant">Concedi l\'accesso</string>
-    <string name="section_layout">Stile widget</string>
-    <string name="section_background">Stile sfondo</string>
-    <string name="section_apps">App nel widget</string>
-    <string name="section_info">Informazioni</string>
-    <string name="apps_body">Il widget mostra solo le app attive qui. Quando un\'app nuova riproduce qualcosa, compare in questo elenco, spenta.</string>
-    <string name="apps_suggested">Suggerite</string>
-    <string name="apps_others">Altre app che possono riprodurre</string>
-    <string name="apps_add">Aggiungi un\'altra app</string>
-    <string name="apps_add_title">Scegli un\'app</string>
-    <string name="reason_audio">App audio</string>
-    <string name="reason_video">App video</string>
-    <string name="reason_chat">Messaggi vocali e video</string>
-    <string name="reason_player">Lettore multimediale</string>
-    <string name="reason_buttons">Risponde ai tasti multimediali</string>
-    <string name="reason_seen">Ha riprodotto qualcosa</string>
-    <string name="reason_manual">Aggiunta da te</string>
-    <string name="info_add_widget">Aggiungi il widget alla Home</string>
-    <string name="info_add_widget_body">Oppure tieni premuto sulla Home → Widget → Media Widget</string>
-    <string name="info_version">Versione</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_setup">Setup needed</string>
+    <string name="preview_live">Preview: what is playing now</string>
+    <string name="preview_last">Preview: the last thing you played</string>
+    <string name="preview_sample">Sample preview</string>
+    <string name="access_ok_title">Notification access on</string>
+    <string name="access_ok_body">The widget can see what is playing</string>
+    <string name="access_manage">Manage</string>
+    <string name="access_missing_title">Notification access needed</string>
+    <string name="access_missing_body">Android requires it to see other apps\' media controls. The widget does not read or keep your notifications.</string>
+    <string name="access_grant">Allow access</string>
+    <string name="section_layout">Widget style</string>
+    <string name="section_background">Background style</string>
+    <string name="section_apps">Apps in the widget</string>
+    <string name="section_language">Language</string>
+    <string name="section_info">About</string>
+    <string name="apps_body">The widget shows only the apps switched on here. When a new app plays something, it appears in this list, switched off.</string>
+    <string name="apps_suggested">Suggested</string>
+    <string name="apps_others">Other apps that can play</string>
+    <string name="apps_add">Add another app</string>
+    <string name="apps_add_title">Choose an app</string>
+    <string name="reason_audio">Audio app</string>
+    <string name="reason_video">Video app</string>
+    <string name="reason_chat">Voice and video messages</string>
+    <string name="reason_player">Media player</string>
+    <string name="reason_buttons">Responds to media buttons</string>
+    <string name="reason_seen">Has played something</string>
+    <string name="reason_manual">Added by you</string>
+    <string name="lang_system">System language</string>
+    <string name="info_add_widget">Add the widget to the Home screen</string>
+    <string name="info_add_widget_body">Or touch and hold the Home screen → Widgets → Giradischi</string>
+    <string name="info_version">Version</string>
+    <string name="info_source">Source code on GitHub</string>
+    <string name="info_issue">Report a problem</string>
+    <string name="info_issue_body">Opens the issues page on GitHub</string>
+    <string name="info_license">License</string>
+    <string name="info_license_body">GPL-3.0: free software you can use, study, change and share</string>
+    <string name="info_privacy">Privacy</string>
+    <string name="info_privacy_body">Giradischi does not use the internet and collects no data. Notification access is used only to see media controls.</string>
+
+    <!-- Not translated -->
+    <string name="repo_url" translatable="false">https://github.com/francescoborri/giradischi</string>
+    <string name="repo_display" translatable="false">github.com/francescoborri/giradischi</string>
 </resources>

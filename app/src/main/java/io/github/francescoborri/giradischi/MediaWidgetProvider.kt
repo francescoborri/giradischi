@@ -1,4 +1,4 @@
-package dev.mediawidget
+package io.github.francescoborri.giradischi
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -46,8 +46,8 @@ class MediaWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        const val ACTION_PLAY_PAUSE = "dev.mediawidget.PLAY_PAUSE"
-        const val ACTION_PREV = "dev.mediawidget.PREV"
-        const val ACTION_NEXT = "dev.mediawidget.NEXT"
+        const val ACTION_PLAY_PAUSE = "io.github.francescoborri.giradischi.PLAY_PAUSE"
+        const val ACTION_PREV = "io.github.francescoborri.giradischi.PREV"
+        const val ACTION_NEXT = "io.github.francescoborri.giradischi.NEXT"
     }
 }

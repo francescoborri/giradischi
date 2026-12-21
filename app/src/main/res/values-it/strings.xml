@@ -1,0 +1,77 @@
+<resources>
+    <string name="widget_description">Controlla la musica o il video in riproduzione</string>
+
+    <!-- Widget -->
+    <string name="empty_title">Nessuna riproduzione</string>
+    <string name="empty_subtitle">Avvia la musica da un\'app</string>
+    <string name="no_access_title">Accesso necessario</string>
+    <string name="no_access_subtitle">Tocca per concedere l\'accesso alle notifiche</string>
+    <string name="resume_on">Riprendi su %1$s</string>
+    <string name="play_pause">Riproduci o metti in pausa</string>
+    <string name="previous">Precedente</string>
+    <string name="next">Successivo</string>
+    <string name="output_device">Dispositivo di uscita</string>
+    <string name="output_phone">Telefono</string>
+    <string name="output_bluetooth">Bluetooth</string>
+    <string name="output_wired">Cuffie</string>
+    <string name="output_external">Uscita esterna</string>
+    <string name="output_remote">Trasmissione</string>
+    <string name="sample_title">Titolo del brano</string>
+    <string name="sample_artist">Artista</string>
+    <string name="sample_app">App musicale</string>
+
+    <!-- Styles -->
+    <string name="layout_buttons_right">Tasti a destra</string>
+    <string name="layout_big_play">Play grande</string>
+    <string name="layout_cover">Copertina</string>
+    <string name="layout_minimal">Minimal</string>
+    <string name="layout_edge_line">Linea</string>
+    <string name="layout_disc">Disco</string>
+    <string name="layout_poster">Poster</string>
+    <string name="bg_blurred">Sfocata</string>
+    <string name="bg_side_fade">Dissolvenza</string>
+    <string name="bg_film">Pellicola</string>
+    <string name="bg_solid">Tinta unita</string>
+    <string name="bg_system">Sistema</string>
+
+    <!-- App -->
+    <string name="status_ready">Pronto</string>
+    <string name="status_setup">Configurazione necessaria</string>
+    <string name="preview_live">Anteprima: cosa è in riproduzione adesso</string>
+    <string name="preview_last">Anteprima: l\'ultima cosa che hai ascoltato</string>
+    <string name="preview_sample">Anteprima di esempio</string>
+    <string name="access_ok_title">Accesso alle notifiche attivo</string>
+    <string name="access_ok_body">Il widget vede cosa è in riproduzione</string>
+    <string name="access_manage">Gestisci</string>
+    <string name="access_missing_title">Serve l\'accesso alle notifiche</string>
+    <string name="access_missing_body">Android lo richiede per vedere i controlli multimediali delle altre app. Il widget non legge né conserva le tue notifiche.</string>
+    <string name="access_grant">Concedi l\'accesso</string>
+    <string name="section_layout">Stile widget</string>
+    <string name="section_background">Stile sfondo</string>
+    <string name="section_apps">App nel widget</string>
+    <string name="section_info">Informazioni</string>
+    <string name="apps_body">Il widget mostra solo le app attive qui. Quando un\'app nuova riproduce qualcosa, compare in questo elenco, spenta.</string>
+    <string name="apps_suggested">Suggerite</string>
+    <string name="apps_others">Altre app che possono riprodurre</string>
+    <string name="apps_add">Aggiungi un\'altra app</string>
+    <string name="apps_add_title">Scegli un\'app</string>
+    <string name="reason_audio">App audio</string>
+    <string name="reason_video">App video</string>
+    <string name="reason_chat">Messaggi vocali e video</string>
+    <string name="reason_player">Lettore multimediale</string>
+    <string name="reason_buttons">Risponde ai tasti multimediali</string>
+    <string name="reason_seen">Ha riprodotto qualcosa</string>
+    <string name="reason_manual">Aggiunta da te</string>
+    <string name="info_add_widget">Aggiungi il widget alla Home</string>
+    <string name="info_add_widget_body">Oppure tieni premuto sulla Home → Widget → Giradischi</string>
+    <string name="info_version">Versione</string>
+    <string name="info_source">Codice sorgente su GitHub</string>
+    <string name="info_issue">Segnala un problema</string>
+    <string name="info_issue_body">Apre la pagina delle segnalazioni su GitHub</string>
+    <string name="info_license">Licenza</string>
+    <string name="info_license_body">GPL-3.0: software libero, puoi usarlo, studiarlo, modificarlo e condividerlo</string>
+    <string name="info_privacy">Privacy</string>
+    <string name="info_privacy_body">Giradischi non usa Internet e non raccoglie dati. L\'accesso alle notifiche serve solo a vedere i controlli multimediali.</string>
+    <string name="section_language">Lingua</string>
+    <string name="lang_system">Lingua del sistema</string>
+</resources>

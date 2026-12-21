@@ -2,23 +2,45 @@ plugins {
     id("com.android.application")
 }
 
+/**
+ * Release signing key. Read from environment variables (GitHub Actions) or from Gradle
+ * properties, e.g. in ~/.gradle/gradle.properties on your own computer. It never goes
+ * into the repository. Without it, release builds are signed with the debug key.
+ */
+fun secret(name: String): String? =
+    System.getenv(name) ?: (findProperty(name) as String?)
+
+val releaseKeystore = secret("GIRADISCHI_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+
 android {
-    namespace = "dev.mediawidget"
+    namespace = "io.github.francescoborri.giradischi"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.mediawidget"
+        applicationId = "io.github.francescoborri.giradischi"
         minSdk = 33
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = secret("GIRADISCHI_KEYSTORE_PASSWORD")
+                keyAlias = secret("GIRADISCHI_KEY_ALIAS")
+                keyPassword = secret("GIRADISCHI_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

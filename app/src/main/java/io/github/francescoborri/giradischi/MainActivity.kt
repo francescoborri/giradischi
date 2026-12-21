@@ -1,7 +1,11 @@
-package dev.mediawidget
+package io.github.francescoborri.giradischi
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.LocaleManager
+import android.net.Uri
+import android.os.LocaleList
+import android.widget.RadioButton
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -138,11 +142,29 @@ class MainActivity : Activity() {
         appsCard = card()
         settingsArea.addView(appsCard, cardLp())
 
-        settingsArea.addView(section(R.string.section_info))
-        settingsArea.addView(card().apply {
+        // Language and information work without notification access.
+        content.addView(section(R.string.section_language))
+        content.addView(languageCard(), cardLp())
+
+        content.addView(section(R.string.section_info))
+        content.addView(card().apply {
             addView(row(getString(R.string.info_add_widget), getString(R.string.info_add_widget_body)).apply {
                 setOnClickListener { pinWidget() }
             })
+            addView(divider())
+            addView(row(getString(R.string.info_source), getString(R.string.repo_display)).apply {
+                setOnClickListener { openUrl(getString(R.string.repo_url)) }
+            })
+            addView(divider())
+            addView(row(getString(R.string.info_issue), getString(R.string.info_issue_body)).apply {
+                setOnClickListener { openUrl(getString(R.string.repo_url) + "/issues") }
+            })
+            addView(divider())
+            addView(row(getString(R.string.info_license), getString(R.string.info_license_body)).apply {
+                setOnClickListener { openUrl(getString(R.string.repo_url) + "/blob/main/LICENSE") }
+            })
+            addView(divider())
+            addView(row(getString(R.string.info_privacy), getString(R.string.info_privacy_body)))
             addView(divider())
             addView(row(getString(R.string.info_version), versionName()))
         }, cardLp())
@@ -340,6 +362,46 @@ class MainActivity : Activity() {
             .onFailure { runCatching { startActivity(Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
     }
 
+    /**
+     * System language, or Italian / English. Uses Android's per-app language, so the
+     * choice also shows in the system settings; without a choice Android picks Italian
+     * when the phone is in Italian, English otherwise.
+     */
+    private fun languageCard(): View {
+        val lm = getSystemService(LocaleManager::class.java)
+        val current = lm.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
+        val options = listOf(
+            null to getString(R.string.lang_system),
+            "it" to "Italiano",
+            "en" to "English",
+        )
+        return card().apply {
+            options.forEachIndexed { i, (tag, label) ->
+                if (i > 0) addView(divider())
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(6), 0, dp(6))
+                    addView(text(label, 14.5f, primary = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    addView(RadioButton(this@MainActivity).apply {
+                        isChecked = tag == current
+                        isClickable = false
+                        buttonTintList = ColorStateList.valueOf(accent())
+                    })
+                    setOnClickListener {
+                        if (tag == current) return@setOnClickListener
+                        // Android recreates the activity in the new language.
+                        lm.applicationLocales = if (tag == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
+                    }
+                })
+            }
+        }
+    }
+
+    private fun openUrl(url: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    }
+
     private fun pinWidget() {
         val mgr = getSystemService(AppWidgetManager::class.java)
         if (mgr.isRequestPinAppWidgetSupported) {
@@ -467,7 +529,7 @@ class PreviewHost(ctx: Context, private val widgetW: Int, private val widgetH: I
             removeAllViews()
             addView(v, LayoutParams(widgetW, widgetH))
         } catch (e: Exception) {
-            Log.e("MediaWidget", "Preview failed", e)
+            Log.e("Giradischi", "Preview failed", e)
         }
     }
 

@@ -1,4 +1,4 @@
-package dev.mediawidget
+package io.github.francescoborri.giradischi
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
@@ -15,7 +15,7 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.Shader
-import dev.mediawidget.Settings.Background
+import io.github.francescoborri.giradischi.Settings.Background
 import kotlin.random.Random
 
 /** Draws the widget background, the cover tile and the disc from an album cover. */
