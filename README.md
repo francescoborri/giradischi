@@ -59,6 +59,13 @@ Giradischi needs **Android 13 or later**.
 3. Open Giradischi and tap **Allow access** (see [Privacy](#privacy) for why).
 4. Add the widget: touch and hold the Home screen → **Widgets** → **Giradischi**.
 
+### If Play Protect blocks the install
+
+On some phones Google Play Protect stops the install with "App blocked to protect your device". It does this for apps installed from a browser, chat or file manager that ask for notification access, which Giradischi needs to see what is playing (see [Privacy](#privacy)). You can install it in one of two ways:
+
+- **Pause Play Protect for the install:** in the Play Store, tap your profile picture → **Play Protect** → ⚙ → turn off **Scan apps with Play Protect**. Install Giradischi, then **turn the scan back on right away**.
+- **Install from a computer with [adb](https://developer.android.com/tools/adb):** turn on **USB debugging** in the phone's Developer options, connect it with a cable and run `adb install giradischi-vX.Y.Z.apk`. Turn USB debugging off afterwards.
+
 ### Updates
 
 Giradischi doesn't use the internet, so it can't check for updates by itself. To be told about new versions, add this repository to [Obtainium](https://github.com/ImranR98/Obtainium), which follows GitHub releases and installs updates for you. Otherwise, watch the repository's releases on GitHub.

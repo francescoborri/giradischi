@@ -59,6 +59,13 @@ Giradischi richiede **Android 13 o successivo**.
 3. Apri Giradischi e tocca **Concedi l'accesso** (in [Privacy](#privacy) il perché).
 4. Aggiungi il widget: tieni premuto sulla Home → **Widget** → **Giradischi**.
 
+### Se Play Protect blocca l'installazione
+
+Su alcuni telefoni Google Play Protect ferma l'installazione con "App bloccata per proteggere il dispositivo". Lo fa con le app installate da browser, chat o gestore file che chiedono l'accesso alle notifiche, che a Giradischi serve per vedere cosa sta suonando (vedi [Privacy](#privacy)). Puoi installarla in uno di questi due modi:
+
+- **Sospendere Play Protect per l'installazione:** nel Play Store, tocca la tua foto del profilo → **Play Protect** → ⚙ → disattiva **Scansiona app con Play Protect**. Installa Giradischi, poi **riattiva subito la scansione**.
+- **Installarla da un computer con [adb](https://developer.android.com/tools/adb):** attiva il **Debug USB** nelle Opzioni sviluppatore del telefono, collegalo con un cavo e lancia `adb install giradischi-vX.Y.Z.apk`. Alla fine disattiva il Debug USB.
+
 ### Aggiornamenti
 
 Giradischi non usa Internet, quindi non può controllare da solo se ci sono nuove versioni. Per essere avvisato, aggiungi questo repository a [Obtainium](https://github.com/ImranR98/Obtainium), che segue le release di GitHub e installa gli aggiornamenti. In alternativa, segui le release del repository su GitHub.
