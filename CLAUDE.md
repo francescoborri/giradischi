@@ -2,6 +2,8 @@
 
 Istruzioni per Claude (e per chiunque lavori al progetto). Leggile tutte prima di toccare qualcosa.
 
+Note personali sulla macchina di sviluppo (strumenti installati e percorsi) possono stare in `CLAUDE.local.md`, che non è nel repo: se c'è, leggilo e non copiarne il contenuto qui.
+
 ## Come lavorare con l'utente
 
 - **Rispondi sempre in italiano.** Codice, commenti, messaggi di commit, README e stringhe di base dell'app sono in **inglese**; le traduzioni italiane vanno in `values-it/`.
@@ -121,8 +123,6 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 - Impostazioni uguali per tutti i widget, ma l'aspetto dipende dal **tema dell'app** che suona (schede del tema su un unico riquadro, tasto del tema nella riga dell'app, scelta in un pannello dal basso). Il widget piccolo segue solo lo sfondo del tema.
 - Le app mostrate sono una **whitelist** ("App nel widget"); le candidate arrivano da AppCatalog e dalle app viste suonare.
 - Stato inattivo: "Riprendi su <App>" + copertina desaturata.
-- Toccare l'uscita audio non apre niente (è stato tolto).
 - Icona dell'app: "Vinile" adattiva. Copertina predefinita: un disco che esce dall'angolo in basso a destra su fondo verde petrolio con bagliore arancione.
 - App: intestazione con logo, nome e sottotitolo "Cosa ascolti?" / "Listening to?", tasto ⓘ per un pannello Informazioni dal basso. Lingua come controllo a segmenti, righe delle app compatte.
-- Il README ha una sezione Play Protect con solo due opzioni: mettere in pausa Play Protect o installare con adb. La libreria FreeDroidWarn è stata **rifiutata**.
-- Stile Disco "disco nel disco" come variante a parte: **abbandonato**.
+- Il README ha una sezione Play Protect con solo due opzioni: mettere in pausa Play Protect o installare con adb.
