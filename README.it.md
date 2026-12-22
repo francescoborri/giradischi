@@ -26,7 +26,7 @@
 
 - **Funziona con qualsiasi app multimediale** che mostri i controlli nella notifica: YouTube Music, YouTube, app di podcast e radio, lettori video…
 - **La copertina diventa lo sfondo**, con l'effetto che preferisci: il widget cambia colore a ogni brano.
-- **Sei stili per il widget e cinque per lo sfondo**, più il carattere Normale o Poster in tre grandezze, con l'anteprima dal vivo nell'app.
+- **Sei stili per il widget e cinque per lo sfondo**, più il carattere Normale, Poster o Serif in tre grandezze, con titoli fino a due righe, con l'anteprima dal vivo nell'app.
 - **Un aspetto per ogni app**: salva stile, sfondo e testo come temi e scegli quale tema usa ogni app; le altre restano sul Predefinito.
 - **Mostra dove va l'audio**: altoparlante, cuffie, Bluetooth, trasmissione.
 - **"Riprendi su…"** quando non suona niente: un tocco e riparte l'ultima app.

@@ -40,10 +40,14 @@ object Settings {
         DISC("disc", R.layout.widget_l9, R.string.layout_disc, 20f),
     }
 
-    /** How title and artist are written. Poster: a much heavier, larger title with the artist above it in capitals. */
+    /**
+     * How title and artist are written. Poster: a much heavier, larger title with the artist above it
+     * in capitals. Serif: a light, larger serif title with the artist in serif italics.
+     */
     enum class Font(val key: String, val label: Int) {
         NORMAL("normal", R.string.font_normal),
         POSTER("poster", R.string.font_poster),
+        SERIF("serif", R.string.font_serif),
     }
 
     /** Scales the text of every style. */

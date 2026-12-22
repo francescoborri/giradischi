@@ -48,10 +48,18 @@
                 android:id="@+id/title_p"
                 style="@style/W.PosterTitle"
                 android:text="@string/sample_title" />
+            <TextView
+                android:id="@+id/title_s"
+                style="@style/W.SerifTitle"
+                android:text="@string/sample_title" />
 
             <TextView
                 android:id="@+id/artist"
                 style="@style/W.Artist"
+                android:text="@string/sample_artist" />
+            <TextView
+                android:id="@+id/artist_s"
+                style="@style/W.SerifArtist"
                 android:text="@string/sample_artist" />
             </LinearLayout>
 

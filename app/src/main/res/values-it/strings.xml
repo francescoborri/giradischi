@@ -31,6 +31,7 @@
     <string name="font_title">Carattere</string>
     <string name="font_normal">Normale</string>
     <string name="font_poster">Poster</string>
+    <string name="font_serif">Serif</string>
     <string name="size_title">Grandezza</string>
     <string name="size_small">Piccolo</string>
     <string name="size_medium">Medio</string>
@@ -42,9 +43,7 @@
     <string name="bg_system">Sistema</string>
 
     <!-- App -->
-    <string name="preview_live">%1$s · cosa è in riproduzione adesso</string>
-    <string name="preview_last">%1$s · l\'ultima cosa che hai ascoltato</string>
-    <string name="preview_sample">%1$s · esempio</string>
+    <string name="preview_caption">Anteprima del widget</string>
     <string name="access_ok_title">Accesso alle notifiche attivo</string>
     <string name="access_ok_body">Il widget vede cosa è in riproduzione</string>
     <string name="access_manage">Gestisci</string>
@@ -53,7 +52,6 @@
     <string name="access_grant">Concedi l\'accesso</string>
     <string name="section_theme">Tema</string>
     <string name="theme_default">Predefinito</string>
-    <string name="theme_named">Tema %1$s</string>
     <string name="theme_n">Tema %1$d</string>
     <string name="theme_body">Le app usano il tema Predefinito, a meno che tu non ne scelga un altro in App nel widget.</string>
     <string name="theme_add">Nuovo tema</string>

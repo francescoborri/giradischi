@@ -263,16 +263,12 @@ class MainActivity : Activity() {
         lastTag = tag
 
         val theme = editing()
-        previewCaption.text = tag ?: getString(
-            when (s.source) {
-                WidgetUpdater.Source.LIVE -> R.string.preview_live
-                WidgetUpdater.Source.LAST -> R.string.preview_last
-                else -> R.string.preview_sample
-            },
-            captionName(theme),
-        )
-        // A test state is labelled in orange, so it isn't mistaken for a bug.
-        previewCaption.setTextColor(if (tag != null) 0xFFE5A13A.toInt() else getColor(R.color.text_secondary))
+        // "Widget preview · Night"; a test state takes the place of "Widget preview", in orange,
+        // so it isn't mistaken for a bug.
+        val head = tag ?: getString(R.string.preview_caption)
+        previewCaption.text = android.text.SpannableString("$head · ${theme.label(this)}").apply {
+            if (tag != null) setSpan(android.text.style.ForegroundColorSpan(0xFFE5A13A.toInt()), 0, head.length, 0)
+        }
         preview.show(WidgetUpdater.preview(this, s, theme))
         for ((l, t) in layoutThumbs) {
             t.host.show(WidgetUpdater.preview(this, s, theme.copy(layout = l)))
@@ -423,13 +419,6 @@ class MainActivity : Activity() {
         alpha = if (on) 1f else 0.38f
     }
 
-    /** "Theme Night" for the caption, but "Theme 2" rather than "Theme Theme 2". */
-    private fun captionName(t: Settings.Theme): String {
-        val label = t.label(this)
-        val word = getString(R.string.theme_named, "").trim()
-        return if (label.startsWith("$word ", ignoreCase = true)) label else getString(R.string.theme_named, label)
-    }
-
     /** A panel from the bottom with every theme, drawn as the widget would look. */
     private fun pickAppTheme(pkg: String) {
         val body = sheetBody()
@@ -502,17 +491,18 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
         }
-        for (t in themes) {
+        val foot = dp(10)
+        for ((i, t) in themes.withIndex()) {
             val on = t.id == current.id
+            // Every tab leaves room for the curves that join the chosen one to the card, except on
+            // the left of the first, which sits flush with the card's (then square) corner.
+            val left = i > 0
             tabs.addView(text(t.label(this), 14f, primary = !on, bold = on).apply {
                 gravity = Gravity.CENTER
-                setPadding(dp(18), dp(12), dp(18), dp(12))
+                setPadding(dp(18) + (if (left) foot else 0), dp(12), dp(18) + foot, dp(12))
                 if (on) {
                     setTextColor(accent())
-                    background = GradientDrawable().apply {
-                        cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                        setColor(getColor(R.color.card_bg))
-                    }
+                    background = TabShape(getColor(R.color.card_bg), r, foot.toFloat(), left)
                 }
                 isSelected = on
                 setOnClickListener { if (!on) selectTheme(t.id) }
@@ -687,8 +677,14 @@ class MainActivity : Activity() {
         textCard.addView(text(getString(R.string.font_title), 13f), lp(start = 4, bottom = 6))
         textCard.addView(segmented(
             fonts.map { getString(it.label) }, fonts.indexOf(editing().font),
-            // The Poster segment is written in the Poster font.
-            style = { i, t -> if (fonts[i] == Settings.Font.POSTER) t.typeface = Typeface.create("sans-serif-black", Typeface.NORMAL) },
+            // The Poster and Serif segments are written in their own font.
+            style = { i, t ->
+                when (fonts[i]) {
+                    Settings.Font.POSTER -> t.typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+                    Settings.Font.SERIF -> t.typeface = Typeface.create(Typeface.SERIF, if (t.isSelected) Typeface.BOLD else Typeface.NORMAL)
+                    Settings.Font.NORMAL -> {}
+                }
+            },
         ) { i -> editTheme { it.copy(font = fonts[i]) }; fillTextCard() })
         textCard.addView(text(getString(R.string.size_title), 13f), lp(top = 14, start = 4, bottom = 6))
         textCard.addView(segmented(
@@ -979,4 +975,39 @@ class PreviewHost(ctx: Context, widgetW: Int, private var widgetH: Int) : FrameL
 
     override fun onInterceptTouchEvent(ev: MotionEvent) = true
     override fun onTouchEvent(ev: MotionEvent) = false
+}
+
+/**
+ * The chosen theme tab: rounded on top, and flaring out at the bottom into concave curves of
+ * radius [foot] that join it to the card below. [leftFoot] false: no curve on the left, for the
+ * first tab, which meets the card's square corner.
+ */
+private class TabShape(color: Int, private val radius: Float, private val foot: Float, private val leftFoot: Boolean) :
+    android.graphics.drawable.Drawable() {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private val path = android.graphics.Path()
+
+    override fun onBoundsChange(bounds: android.graphics.Rect) {
+        val w = bounds.width().toFloat(); val h = bounds.height().toFloat()
+        val x0 = if (leftFoot) foot else 0f
+        val x1 = w - foot
+        val r = radius; val f = foot
+        path.reset()
+        path.moveTo(0f, h)
+        if (leftFoot) path.arcTo(android.graphics.RectF(x0 - 2 * f, h - 2 * f, x0, h), 90f, -90f)
+        path.lineTo(x0, r)
+        path.arcTo(android.graphics.RectF(x0, 0f, x0 + 2 * r, 2 * r), 180f, 90f)
+        path.lineTo(x1 - r, 0f)
+        path.arcTo(android.graphics.RectF(x1 - 2 * r, 0f, x1, 2 * r), 270f, 90f)
+        path.lineTo(x1, h - f)
+        path.arcTo(android.graphics.RectF(x1, h - 2 * f, x1 + 2 * f, h), 180f, -90f)
+        path.close()
+        path.offset(bounds.left.toFloat(), bounds.top.toFloat())
+    }
+
+    override fun draw(canvas: android.graphics.Canvas) = canvas.drawPath(path, paint)
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(cf: android.graphics.ColorFilter?) { paint.colorFilter = cf }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }

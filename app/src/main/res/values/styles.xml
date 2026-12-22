@@ -16,7 +16,8 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:maxLines">1</item>
+        <!-- A long title wraps to a second line, then ends with an ellipsis. -->
+        <item name="android:maxLines">2</item>
         <item name="android:shadowColor">#4D000000</item>
         <item name="android:shadowRadius">8</item>
         <item name="android:textColor">#FFFFFFFF</item>
@@ -24,6 +25,7 @@
         <item name="android:textStyle">bold</item>
     </style>
     <style name="W.Artist" parent="W.Title">
+        <item name="android:maxLines">1</item>
         <item name="android:textColor">#D9FFFFFF</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">normal</item>
@@ -41,6 +43,18 @@
         <item name="android:includeFontPadding">false</item>
         <item name="android:letterSpacing">-0.01</item>
         <item name="android:textSize">31sp</item>
+    </style>
+    <!-- Serif font: a light, larger serif title and the artist in serif italics. Hidden unless chosen. -->
+    <style name="W.SerifTitle" parent="W.Title">
+        <item name="android:visibility">gone</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textSize">23sp</item>
+    </style>
+    <style name="W.SerifArtist" parent="W.Artist">
+        <item name="android:visibility">gone</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textStyle">italic</item>
     </style>
     <style name="W.Label">
         <item name="android:layout_width">wrap_content</item>

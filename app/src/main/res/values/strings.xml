@@ -32,6 +32,7 @@
     <string name="font_title">Font</string>
     <string name="font_normal">Normal</string>
     <string name="font_poster">Poster</string>
+    <string name="font_serif">Serif</string>
     <string name="size_title">Size</string>
     <string name="size_small">Small</string>
     <string name="size_medium">Medium</string>
@@ -43,9 +44,7 @@
     <string name="bg_system">System</string>
 
     <!-- App -->
-    <string name="preview_live">%1$s · what is playing now</string>
-    <string name="preview_last">%1$s · the last thing you played</string>
-    <string name="preview_sample">%1$s · sample</string>
+    <string name="preview_caption">Widget preview</string>
     <string name="access_ok_title">Notification access on</string>
     <string name="access_ok_body">The widget can see what is playing</string>
     <string name="access_manage">Manage</string>
@@ -54,7 +53,6 @@
     <string name="access_grant">Allow access</string>
     <string name="section_theme">Theme</string>
     <string name="theme_default">Default</string>
-    <string name="theme_named">Theme %1$s</string>
     <string name="theme_n">Theme %1$d</string>
     <string name="theme_body">Apps use the Default theme unless you pick another one in Apps in the widget.</string>
     <string name="theme_add">New theme</string>

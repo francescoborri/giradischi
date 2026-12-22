@@ -100,8 +100,18 @@
                 android:gravity="center_horizontal"
                 android:text="@string/sample_title" />
             <TextView
+                android:id="@+id/title_s"
+                style="@style/W.SerifTitle"
+                android:gravity="center_horizontal"
+                android:text="@string/sample_title" />
+            <TextView
                 android:id="@+id/artist"
                 style="@style/W.Artist"
+                android:gravity="center_horizontal"
+                android:text="@string/sample_artist" />
+            <TextView
+                android:id="@+id/artist_s"
+                style="@style/W.SerifArtist"
                 android:gravity="center_horizontal"
                 android:text="@string/sample_artist" />
 

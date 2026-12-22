@@ -56,6 +56,15 @@ object WidgetUpdater {
     /** Poster font: the title this much larger than the style's own, the artist at a fixed size. */
     private const val POSTER_TITLE = 1.55f
     private const val POSTER_ARTIST_SP = 11f
+    /** Serif font: the title this much larger than the style's own (it is lighter). */
+    private const val SERIF_TITLE = 1.12f
+
+    /** Title and artist for each font, in the order of [Settings.Font]. */
+    private val FONT_TEXTS = mapOf(
+        Settings.Font.NORMAL to (R.id.title to R.id.artist),
+        Settings.Font.POSTER to (R.id.title_p to R.id.artist_p),
+        Settings.Font.SERIF to (R.id.title_s to R.id.artist_s),
+    )
 
     private const val OFF_ICON = 0xFF3A3A3A.toInt()
 
@@ -65,7 +74,7 @@ object WidgetUpdater {
 
     // For the "System colours" background.
     private val TEXTS = intArrayOf(
-        R.id.title, R.id.artist, R.id.title_p, R.id.artist_p, R.id.app_name, R.id.device_name, R.id.position, R.id.duration,
+        R.id.title, R.id.artist, R.id.title_p, R.id.artist_p, R.id.title_s, R.id.artist_s, R.id.app_name, R.id.device_name, R.id.position, R.id.duration,
         R.id.resume_text, R.id.sep1, R.id.sep2, R.id.sep3,
     )
     private val ICONS = intArrayOf(
@@ -367,8 +376,8 @@ object WidgetUpdater {
     }
 
     /**
-     * Title and artist in the chosen font and size. Each large style holds both a Normal and a
-     * Poster pair of texts (widgets can't change their font), and shows one of them.
+     * Title and artist in the chosen font and size. Each large style holds a Normal, a Poster and a
+     * Serif pair of texts (widgets can't change their font), and shows one of them.
      */
     private fun setTexts(rv: RemoteViews, s: State, theme: Settings.Theme, large: Boolean) {
         val layout = theme.layout
@@ -379,17 +388,23 @@ object WidgetUpdater {
             rv.setViewVisibility(R.id.artist, if (hasArtist) View.VISIBLE else View.GONE)
             return
         }
-        val poster = theme.font == Settings.Font.POSTER
+        val font = theme.font
+        val poster = font == Settings.Font.POSTER
         val k = theme.textSize.scale
-        val title = if (poster) R.id.title_p else R.id.title
-        val artist = if (poster) R.id.artist_p else R.id.artist
-        rv.setViewVisibility(if (poster) R.id.title else R.id.title_p, View.GONE)
-        rv.setViewVisibility(if (poster) R.id.artist else R.id.artist_p, View.GONE)
+        val (title, artist) = FONT_TEXTS.getValue(font)
+        for ((f, pair) in FONT_TEXTS) if (f != font) {
+            rv.setViewVisibility(pair.first, View.GONE)
+            rv.setViewVisibility(pair.second, View.GONE)
+        }
         rv.setTextViewText(title, s.title)
         rv.setTextViewText(artist, s.artist)
         rv.setViewVisibility(title, View.VISIBLE)
         rv.setViewVisibility(artist, if (hasArtist) View.VISIBLE else View.GONE)
-        val titleSp = if (poster) layout.titleSp * POSTER_TITLE else layout.titleSp
+        val titleSp = when (font) {
+            Settings.Font.POSTER -> layout.titleSp * POSTER_TITLE
+            Settings.Font.SERIF -> layout.titleSp * SERIF_TITLE
+            Settings.Font.NORMAL -> layout.titleSp
+        }
         val artistSp = if (poster) POSTER_ARTIST_SP else layout.artistSp
         rv.setTextViewTextSize(title, TypedValue.COMPLEX_UNIT_SP, titleSp * k)
         rv.setTextViewTextSize(artist, TypedValue.COMPLEX_UNIT_SP, artistSp * k)
