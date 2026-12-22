@@ -84,7 +84,7 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 ## Versioni e release
 
 - Versione in `app/build.gradle.kts`: `versionName` e `versionCode` (va **sempre** aumentato).
-- Pubblicata l'ultima volta: **v0.1.2 (versionCode 3)**. Su `main` ci sono modifiche non ancora rilasciate: carattere e grandezza del testo, rimozione dello stile Poster, margini corretti, nuovi Disco e Copertina, icona dell'app nello stile Linea, temi per app, carattere Serif, titolo su due righe. Per la prossima release proponi 0.2.0 (4) e chiedi conferma.
+- Pubblicata l'ultima volta: **v0.2.0 (versionCode 4)**. La prossima ha `versionCode` 5: chiedi conferma del numero di versione.
 - Note di rilascio in inglese in `docs/releases/vX.md`: `release.yml` le usa se ci sono, altrimenti genera l'elenco di GitHub.
 - Per rilasciare: aggiorna versione → commit "Version X (N)" → `git tag vX && git push origin main vX`. `release.yml` controlla che il tag corrisponda a `versionName` e che `versionCode` sia salito rispetto al tag precedente, poi firma e pubblica APK + `.sha256` su GitHub Releases.
 - Firma: il keystore e le password sono **dell'utente** e stanno fuori dal repo (`*.jks` è in `.gitignore`); i 4 segreti di Actions (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) li imposta l'utente. SHA-256 del certificato: `6de6b06be9cafe43f061aa6648d5ce0e6edacea86431cff500a4e434a3c800c1`.
