@@ -78,7 +78,10 @@ jobs:
           apk="giradischi-$GITHUB_REF_NAME.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --title "Giradischi $GITHUB_REF_NAME" --generate-notes
+          # Notes written for this version, if any; otherwise GitHub's list of changes.
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --title "Giradischi $GITHUB_REF_NAME" "$@"
 
       - name: Remove the signing key
         if: always()
