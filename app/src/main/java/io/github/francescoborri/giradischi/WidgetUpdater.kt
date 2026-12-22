@@ -68,13 +68,23 @@ object WidgetUpdater {
 
     private const val OFF_ICON = 0xFF3A3A3A.toInt()
 
+    /**
+     * Texts drawn in the theme's font beyond title and artist, with what the layouts write in the
+     * separators. RemoteViews can't set a font, but a text can carry it (a typeface span); only the
+     * ticking time can't, so it has a serif twin, position_s.
+     */
+    private val SEPARATORS = mapOf(R.id.sep1 to "·", R.id.sep2 to " / ", R.id.sep3 to " · ")
+
+    /** Dimming of ⏮ and ⏭ while they can't do anything ("Resume on <app>"). */
+    private const val OFF_BUTTON_ALPHA = 0.35f
+
     /** Views shown only while a session is live. */
     private val LIVE_ONLY = intArrayOf(R.id.btn_prev, R.id.btn_next, R.id.progress_row, R.id.progress, R.id.time_row)
     private val SLOTS = intArrayOf(R.id.slot1, R.id.slot2)
 
     // For the "System colours" background.
     private val TEXTS = intArrayOf(
-        R.id.title, R.id.artist, R.id.title_p, R.id.artist_p, R.id.title_s, R.id.artist_s, R.id.app_name, R.id.device_name, R.id.position, R.id.duration,
+        R.id.title, R.id.artist, R.id.title_p, R.id.artist_p, R.id.title_s, R.id.artist_s, R.id.app_name, R.id.device_name, R.id.position, R.id.position_s, R.id.duration,
         R.id.resume_text, R.id.sep1, R.id.sep2, R.id.sep3,
     )
     private val ICONS = intArrayOf(
@@ -285,7 +295,6 @@ object WidgetUpdater {
         // App
         if (s.pkg != null) {
             rv.setViewVisibility(R.id.chip_app, View.VISIBLE)
-            rv.setTextViewText(R.id.app_name, s.appName)
             if (s.appIcon != null) rv.setImageViewBitmap(R.id.app_icon, s.appIcon)
             else rv.setImageViewResource(R.id.app_icon, R.drawable.ic_music)
             // Where the app is only an icon at the left edge, pull the generic note in to line up
@@ -295,13 +304,23 @@ object WidgetUpdater {
             }
             s.open?.let { rv.setOnClickPendingIntent(R.id.chip_app, it) }
         } else {
-            rv.setViewVisibility(R.id.chip_app, View.INVISIBLE)
-            rv.setViewVisibility(R.id.sep1, View.INVISIBLE)
+            // Gone in the large styles, so the output device moves to where the app was (with
+            // INVISIBLE it stayed after an empty gap); the small widget keeps the app's place.
+            val hide = if (large) View.GONE else View.INVISIBLE
+            rv.setViewVisibility(R.id.chip_app, hide)
+            rv.setViewVisibility(R.id.sep1, hide)
             if (!large) rv.setImageViewResource(R.id.app_icon, R.drawable.ic_music)
         }
 
         // Output device
-        rv.setTextViewText(R.id.device_name, s.device.name)
+        val serif = large && theme.font == Settings.Font.SERIF
+        rv.setTextViewText(R.id.device_name, inFont(s.device.name, serif))
+        if (s.pkg != null) rv.setTextViewText(R.id.app_name, inFont(s.appName, serif))
+        if (large) {
+            for ((id, text) in SEPARATORS) rv.setTextViewText(id, inFont(text, serif))
+            rv.setViewVisibility(R.id.position, if (serif) View.GONE else View.VISIBLE)
+            rv.setViewVisibility(R.id.position_s, if (serif) View.VISIBLE else View.GONE)
+        }
         rv.setImageViewResource(R.id.device_icon, s.device.icon)
 
         // Play button: present once access is granted and there is something to play or resume.
@@ -316,13 +335,23 @@ object WidgetUpdater {
         for (id in LIVE_ONLY) rv.setViewVisibility(id, liveVis)
         val resume = off && canPlay
         rv.setViewVisibility(R.id.resume_row, if (resume) View.VISIBLE else View.GONE)
+        // Next to Play, ⏮ and ⏭ stay while resuming, dimmed and inert, so Play doesn't move.
+        // Play grande keeps them in its progress row, which goes away with the time.
+        val dimmed = resume && (!large || layout != Layout.BIG_PLAY)
+        for (id in intArrayOf(R.id.btn_prev, R.id.btn_next)) {
+            rv.setFloat(id, "setAlpha", if (dimmed) OFF_BUTTON_ALPHA else 1f)
+            if (dimmed) {
+                rv.setViewVisibility(id, View.VISIBLE)
+                rv.setOnClickPendingIntent(id, null)
+            }
+        }
         if (resume) {
-            rv.setTextViewText(R.id.resume_text, ctx.getString(R.string.resume_on, s.appName))
+            rv.setTextViewText(R.id.resume_text, inFont(ctx.getString(R.string.resume_on, s.appName), serif))
             if (!large) rv.setViewVisibility(R.id.artist, View.GONE)
         }
         if (s.live) {
             setProgress(rv, s.positionMs, s.durationMs, s.playing, s.speed)
-            rv.setTextViewText(R.id.duration, formatTime(s.durationMs))
+            rv.setTextViewText(R.id.duration, inFont(formatTime(s.durationMs), serif))
             rv.setOnClickPendingIntent(R.id.btn_prev, broadcast(ctx, MediaWidgetProvider.ACTION_PREV, 2))
             rv.setOnClickPendingIntent(R.id.btn_next, broadcast(ctx, MediaWidgetProvider.ACTION_NEXT, 3))
         }
@@ -365,15 +394,18 @@ object WidgetUpdater {
             false,
         )
         // Chronometer ticks by itself; at speeds other than 1x it drifts until the next refresh.
-        rv.setChronometer(
-            R.id.position,
-            SystemClock.elapsedRealtime() - (pos / speed.coerceAtLeast(0.1f)).toLong(),
-            null,
-            playing && speed == 1f,
-        )
-        // A stopped Chronometer still recomputes its text from its base whenever the
-        // launcher re-applies the views, so while paused the time crept forward: fix it as text.
-        if (!(playing && speed == 1f)) rv.setTextViewText(R.id.position, formatTime(pos.coerceAtLeast(1)))
+        // Both the normal time and its serif twin: the one not shown ignores it.
+        for (id in intArrayOf(R.id.position, R.id.position_s)) {
+            rv.setChronometer(
+                id,
+                SystemClock.elapsedRealtime() - (pos / speed.coerceAtLeast(0.1f)).toLong(),
+                null,
+                playing && speed == 1f,
+            )
+            // A stopped Chronometer still recomputes its text from its base whenever the
+            // launcher re-applies the views, so while paused the time crept forward: fix it as text.
+            if (!(playing && speed == 1f)) rv.setTextViewText(id, formatTime(pos.coerceAtLeast(1)))
+        }
     }
 
     /**
@@ -412,6 +444,12 @@ object WidgetUpdater {
         // Line: the artist normally follows the time ("1:01 / 3:31 · Artist"); in Poster it moves up.
         if (layout == Layout.EDGE_LINE) rv.setViewVisibility(R.id.sep3, if (poster || !hasArtist) View.GONE else View.VISIBLE)
     }
+
+    /** [text] in the serif font when [serif], as it is otherwise. */
+    private fun inFont(text: CharSequence, serif: Boolean): CharSequence =
+        if (!serif) text else android.text.SpannableString(text).apply {
+            setSpan(android.text.style.TypefaceSpan("serif"), 0, length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
 
     private fun formatTime(ms: Long): String {
         if (ms <= 0) return "--:--"

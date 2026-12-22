@@ -483,6 +483,8 @@ class MainActivity : Activity() {
      * it. Then "+", and rename and delete for every theme but Default.
      */
     private fun fillThemeTabs() {
+        // Rebuilt on every change: keep where the row was scrolled to.
+        val oldScroll = (themeTabs.getChildAt(0) as? HorizontalScrollView)?.scrollX ?: 0
         themeTabs.removeAllViews()
         val themes = Settings.themes(this)
         val current = editing()
@@ -492,6 +494,7 @@ class MainActivity : Activity() {
             gravity = Gravity.BOTTOM
         }
         val foot = dp(10)
+        var chosen: View? = null
         for ((i, t) in themes.withIndex()) {
             val on = t.id == current.id
             // Every tab leaves room for the curves that join the chosen one to the card, except on
@@ -499,7 +502,9 @@ class MainActivity : Activity() {
             val left = i > 0
             tabs.addView(text(t.label(this), 14f, primary = !on, bold = on).apply {
                 gravity = Gravity.CENTER
-                setPadding(dp(18) + (if (left) foot else 0), dp(12), dp(18) + foot, dp(12))
+                // 10 dp of text padding and 10 of foot each side: 40 dp between two names.
+                setPadding(dp(10) + (if (left) foot else 0), dp(12), dp(10) + foot, dp(12))
+                if (on) chosen = this
                 if (on) {
                     setTextColor(accent())
                     background = TabShape(getColor(R.color.card_bg), r, foot.toFloat(), left)
@@ -508,17 +513,48 @@ class MainActivity : Activity() {
                 setOnClickListener { if (!on) selectTheme(t.id) }
             })
         }
-        tabs.addView(ImageView(this).apply {
+        // Room for + and, on a theme of its own, rename and delete: the tabs get the rest at most.
+        val reserved = dp(46) + if (current.isDefault) 0 else dp(84)
+        val scroll = object : HorizontalScrollView(this) {
+            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+                val max = (themeTabs.width - reserved).coerceAtLeast(0)
+                val spec = if (max > 0) MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(widthSpec), max), MeasureSpec.AT_MOST) else widthSpec
+                super.onMeasure(spec, heightSpec)
+            }
+        }.apply {
+            isHorizontalScrollBarEnabled = false
+            // Faded edges where more tabs are out of sight, so the row reads as one to scroll.
+            isHorizontalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(36))
+            addView(tabs)
+        }
+        // The row takes only what it needs, so with few themes + sits right after the tabs.
+        themeTabs.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        scroll.post {
+            // On the first build the row had no width yet to cap the tabs with: lay it out again,
+            // then bring the chosen tab into view.
+            scroll.requestLayout()
+            scroll.post {
+                scroll.scrollTo(oldScroll, 0)
+                chosen?.let { v ->
+                    val pad = dp(24)
+                    when {
+                        v.left - pad < scroll.scrollX -> scroll.smoothScrollTo(v.left - pad, 0)
+                        v.right + pad > scroll.scrollX + scroll.width -> scroll.smoothScrollTo(v.right + pad - scroll.width, 0)
+                    }
+                }
+            }
+        }
+        // Outside the scrolling row, so it never ends up out of sight.
+        themeTabs.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_add)
             imageTintList = ColorStateList.valueOf(getColor(R.color.text_secondary))
             contentDescription = getString(R.string.theme_add)
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener { addTheme() }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(2) })
-        themeTabs.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(tabs)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(2); bottomMargin = dp(1) })
+        // Rename and delete stay on the right edge.
+        themeTabs.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         if (!current.isDefault) {
             for ((icon, desc, action) in listOf(
                 Triple(R.drawable.ic_edit, R.string.theme_rename, { renameTheme(current) }),

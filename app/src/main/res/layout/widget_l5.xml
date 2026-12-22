@@ -45,6 +45,12 @@
                     android:id="@+id/position"
                     style="@style/W.Time" />
 
+                <Chronometer
+                    android:id="@+id/position_s"
+                    style="@style/W.Time"
+                    android:fontFamily="serif"
+                    android:visibility="gone" />
+
                 <FrameLayout
                     android:layout_width="0dp"
                     android:layout_height="1dp"

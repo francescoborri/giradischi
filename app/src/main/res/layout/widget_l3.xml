@@ -96,6 +96,13 @@
                     style="@style/W.Time"
                     android:layout_marginStart="2dp" />
 
+                <Chronometer
+                    android:id="@+id/position_s"
+                    style="@style/W.Time"
+                    android:fontFamily="serif"
+                    android:visibility="gone"
+                    android:layout_marginStart="2dp" />
+
                 <ProgressBar
                     android:id="@+id/progress"
                     style="@android:style/Widget.Material.ProgressBar.Horizontal"

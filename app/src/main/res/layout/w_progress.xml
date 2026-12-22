@@ -10,6 +10,12 @@
         android:id="@+id/position"
         style="@style/W.Time" />
 
+    <Chronometer
+        android:id="@+id/position_s"
+        style="@style/W.Time"
+        android:fontFamily="serif"
+        android:visibility="gone" />
+
     <ProgressBar
         android:id="@+id/progress"
         style="@android:style/Widget.Material.ProgressBar.Horizontal"

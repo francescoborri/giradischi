@@ -119,6 +119,13 @@
                     style="@style/W.Time"
                     android:textSize="13sp" />
 
+                <Chronometer
+                    android:id="@+id/position_s"
+                    style="@style/W.Time"
+                    android:fontFamily="serif"
+                    android:visibility="gone"
+                    android:textSize="13sp" />
+
                 <TextView
                     android:id="@+id/sep2"
                     style="@style/W.Time"
