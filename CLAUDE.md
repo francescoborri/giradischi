@@ -85,6 +85,7 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 
 - Versione in `app/build.gradle.kts`: `versionName` e `versionCode` (va **sempre** aumentato).
 - Pubblicata l'ultima volta: **v0.1.2 (versionCode 3)**. Su `main` ci sono modifiche non ancora rilasciate: carattere e grandezza del testo, rimozione dello stile Poster, margini corretti, nuovi Disco e Copertina, icona dell'app nello stile Linea, temi per app, carattere Serif, titolo su due righe. Per la prossima release proponi 0.2.0 (4) e chiedi conferma.
+- Note di rilascio in inglese in `docs/releases/vX.md`: `release.yml` le usa se ci sono, altrimenti genera l'elenco di GitHub.
 - Per rilasciare: aggiorna versione → commit "Version X (N)" → `git tag vX && git push origin main vX`. `release.yml` controlla che il tag corrisponda a `versionName` e che `versionCode` sia salito rispetto al tag precedente, poi firma e pubblica APK + `.sha256` su GitHub Releases.
 - Firma: il keystore e le password sono **dell'utente** e stanno fuori dal repo (`*.jks` è in `.gitignore`); i 4 segreti di Actions (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) li imposta l'utente. SHA-256 del certificato: `6de6b06be9cafe43f061aa6648d5ce0e6edacea86431cff500a4e434a3c800c1`.
 
@@ -106,7 +107,7 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 - Solo con la **modalità screenshot** (copertina predefinita, "Song title", "Headphones") e con l'app in **inglese** (`cmd locale set-app-locales <pkg> --locales en-US`, poi rimetti com'era).
 - **Mai** copertine vere, la Home o la barra di stato dell'utente, notifiche o nomi dei suoi dispositivi (es. le sue cuffie).
 - Formato attuale: 462 px di larghezza, ritaglio dell'anteprima a 401×218 dp. Stili con sfondo Film; sfondi con lo stile Play grande.
-- Le stesse immagini servono a `README.md` e `README.it.md`; tieni allineati i due README.
+- Le stesse immagini servono a `README.md` e `README.it.md`; tieni allineati i due README. `app.png` (432 px, l'app dalla cima alla riga degli stili, tema "Night" aperto) e `themes.png` (il pannello "Theme for …") vanno fatte con la Dev che sembra la release: cambia **temporaneamente** `app_name` in `src/debug/res/values/dev.xml` e fai restituire `null` a `DevTools.headerButton` (commento `TEMP-TEST`), poi rimetti tutto.
 
 ## Privacy e sicurezza
 

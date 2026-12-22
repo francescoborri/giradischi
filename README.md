@@ -50,6 +50,14 @@
 | <img src="docs/screenshots/bg-side-fade.png" width="400"><br>Side fade | <img src="docs/screenshots/bg-solid.png" width="400"><br>Solid colour |
 | <img src="docs/screenshots/bg-system.png" width="400"><br>System (follows your wallpaper colours) | |
 
+## Themes
+
+A theme is a style, a background and a font. Make as many as you like and pick one for each app: the widget changes look with the app that plays.
+
+<p align="center">
+  <img src="docs/screenshots/themes.png" width="380" alt="Choosing the theme for an app">
+</p>
+
 ## Install
 
 Giradischi needs **Android 13 or later**.

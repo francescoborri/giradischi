@@ -50,6 +50,14 @@
 | <img src="docs/screenshots/bg-side-fade.png" width="400"><br>Dissolvenza | <img src="docs/screenshots/bg-solid.png" width="400"><br>Tinta unita |
 | <img src="docs/screenshots/bg-system.png" width="400"><br>Sistema (segue i colori dello sfondo del telefono) | |
 
+## Temi
+
+Un tema è uno stile, uno sfondo e un carattere. Creane quanti vuoi e scegline uno per ogni app: il widget cambia aspetto con l'app che suona.
+
+<p align="center">
+  <img src="docs/screenshots/themes.png" width="380" alt="La scelta del tema per un'app">
+</p>
+
 ## Installazione
 
 Giradischi richiede **Android 13 o successivo**.
