@@ -26,7 +26,7 @@
 
 - **Works with any media app** that shows media controls in its notification: YouTube Music, YouTube, podcast and radio apps, video players…
 - **The cover becomes the background**, with an effect of your choice, so the widget changes colour with every song.
-- **Seven widget styles and five background styles**, previewed live in the app.
+- **Six widget styles and five background styles**, plus a Normal or Poster font in three sizes, previewed live in the app.
 - **Shows where the sound goes**: phone speaker, headphones, Bluetooth, casting.
 - **"Resume on…"** when nothing is playing: one tap starts the last app again.
 - **You choose which apps it shows**, so voice messages and videos in chats don't take over the widget.
@@ -39,8 +39,7 @@
 |:-:|:-:|
 | <img src="docs/screenshots/style-big-play.png" width="400"><br>Big play | <img src="docs/screenshots/style-minimal.png" width="400"><br>Minimal |
 | <img src="docs/screenshots/style-cover.png" width="400"><br>Cover | <img src="docs/screenshots/style-disc.png" width="400"><br>Disc |
-| <img src="docs/screenshots/style-poster.png" width="400"><br>Poster | <img src="docs/screenshots/style-line.png" width="400"><br>Line |
-| <img src="docs/screenshots/style-buttons-right.png" width="400"><br>Buttons right | |
+| <img src="docs/screenshots/style-line.png" width="400"><br>Line | <img src="docs/screenshots/style-buttons-right.png" width="400"><br>Buttons right |
 
 ## Backgrounds
 

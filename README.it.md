@@ -26,7 +26,7 @@
 
 - **Funziona con qualsiasi app multimediale** che mostri i controlli nella notifica: YouTube Music, YouTube, app di podcast e radio, lettori video…
 - **La copertina diventa lo sfondo**, con l'effetto che preferisci: il widget cambia colore a ogni brano.
-- **Sette stili per il widget e cinque per lo sfondo**, con l'anteprima dal vivo nell'app.
+- **Sei stili per il widget e cinque per lo sfondo**, più il carattere Normale o Poster in tre grandezze, con l'anteprima dal vivo nell'app.
 - **Mostra dove va l'audio**: altoparlante, cuffie, Bluetooth, trasmissione.
 - **"Riprendi su…"** quando non suona niente: un tocco e riparte l'ultima app.
 - **Scegli tu quali app mostrare**, così i vocali e i video nelle chat non prendono il posto della musica.
@@ -39,8 +39,7 @@
 |:-:|:-:|
 | <img src="docs/screenshots/style-big-play.png" width="400"><br>Play grande | <img src="docs/screenshots/style-minimal.png" width="400"><br>Minimal |
 | <img src="docs/screenshots/style-cover.png" width="400"><br>Copertina | <img src="docs/screenshots/style-disc.png" width="400"><br>Disco |
-| <img src="docs/screenshots/style-poster.png" width="400"><br>Poster | <img src="docs/screenshots/style-line.png" width="400"><br>Linea |
-| <img src="docs/screenshots/style-buttons-right.png" width="400"><br>Tasti a destra | |
+| <img src="docs/screenshots/style-line.png" width="400"><br>Linea | <img src="docs/screenshots/style-buttons-right.png" width="400"><br>Tasti a destra |
 
 ## Sfondi
 

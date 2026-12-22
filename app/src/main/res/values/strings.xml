@@ -28,7 +28,14 @@
     <string name="layout_minimal">Minimal</string>
     <string name="layout_edge_line">Line</string>
     <string name="layout_disc">Disc</string>
-    <string name="layout_poster">Poster</string>
+    <string name="section_text">Text</string>
+    <string name="font_title">Font</string>
+    <string name="font_normal">Normal</string>
+    <string name="font_poster">Poster</string>
+    <string name="size_title">Size</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
     <string name="bg_blurred">Blurred</string>
     <string name="bg_side_fade">Side fade</string>
     <string name="bg_film">Film</string>

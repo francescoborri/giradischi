@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private lateinit var addWidget: TextView
     private lateinit var preview: PreviewHost
     private lateinit var previewCaption: TextView
+    private lateinit var textCard: LinearLayout
     private lateinit var accessCard: LinearLayout
     private lateinit var settingsArea: Blocker
     private lateinit var appsCard: LinearLayout
@@ -172,6 +173,11 @@ class MainActivity : Activity() {
             refresh(force = true)
             updateWidgets()
         }, cardLp())
+
+        settingsArea.addView(section(R.string.section_text))
+        textCard = card().apply { setPadding(dp(18), dp(14), dp(18), dp(16)) }
+        settingsArea.addView(textCard, cardLp())
+        fillTextCard()
 
         settingsArea.addView(section(R.string.section_apps))
         appsCard = card().apply { setPadding(dp(18), dp(14), dp(18), dp(8)) }
@@ -394,18 +400,19 @@ class MainActivity : Activity() {
      * so the choice also shows in the system settings; without a choice Android picks Italian
      * when the phone is in Italian, English otherwise.
      */
-    private fun languageCard(): View {
-        val lm = getSystemService(LocaleManager::class.java)
-        val current = lm.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
-        val options = listOf(null to getString(R.string.lang_system), "it" to "Italiano", "en" to "English")
-        val segments = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(4), dp(4), dp(4), dp(4))
-            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(getColor(R.color.inset_bg)) }
-        }
-        for ((tag, label) in options) {
-            val on = tag == current
-            segments.addView(text(label, 13.5f, primary = !on, bold = on).apply {
+    /** A row of equal segments, the chosen one filled with the accent; [style] can restyle a segment. */
+    private fun segmented(
+        labels: List<String>,
+        selected: Int,
+        style: (Int, TextView) -> Unit = { _, _ -> },
+        onPick: (Int) -> Unit,
+    ) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(dp(4), dp(4), dp(4), dp(4))
+        background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(getColor(R.color.inset_bg)) }
+        labels.forEachIndexed { i, label ->
+            val on = i == selected
+            addView(text(label, 13.5f, primary = !on, bold = on).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(10), 0, dp(10))
                 if (on) {
@@ -413,16 +420,50 @@ class MainActivity : Activity() {
                     background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(accent()) }
                 }
                 isSelected = on
-                setOnClickListener {
-                    // Android recreates the activity in the new language.
-                    if (!on) lm.applicationLocales = if (tag == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
-                }
+                style(i, this)
+                setOnClickListener { if (!on) onPick(i) }
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+    }
+
+    private fun languageCard(): View {
+        val lm = getSystemService(LocaleManager::class.java)
+        val current = lm.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language
+        val options = listOf(null to getString(R.string.lang_system), "it" to "Italiano", "en" to "English")
+        val segments = segmented(options.map { it.second }, options.indexOfFirst { it.first == current }) { i ->
+            // Android recreates the activity in the new language.
+            val tag = options[i].first
+            lm.applicationLocales = if (tag == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
         }
         return card().apply {
             setPadding(dp(10), dp(10), dp(10), dp(10))
             addView(segments)
         }
+    }
+
+    /** Font and text size, two segmented rows; the previews follow at once. */
+    private fun fillTextCard() {
+        textCard.removeAllViews()
+        val fonts = Settings.Font.entries
+        val sizes = Settings.TextSize.entries
+        textCard.addView(text(getString(R.string.font_title), 13f), lp(start = 4, bottom = 6))
+        textCard.addView(segmented(
+            fonts.map { getString(it.label) }, fonts.indexOf(Settings.font(this)),
+            // The Poster segment is written in the Poster font.
+            style = { i, t -> if (fonts[i] == Settings.Font.POSTER) t.typeface = Typeface.create("sans-serif-black", Typeface.NORMAL) },
+        ) { i -> Settings.setFont(this, fonts[i]); textChanged() })
+        textCard.addView(text(getString(R.string.size_title), 13f), lp(top = 14, start = 4, bottom = 6))
+        textCard.addView(segmented(
+            sizes.map { getString(it.label) }, sizes.indexOf(Settings.textSize(this)),
+            // Each label a little larger than the one before, like what it does.
+            style = { i, t -> t.textSize = 12f + 1.5f * i },
+        ) { i -> Settings.setTextSize(this, sizes[i]); textChanged() })
+    }
+
+    private fun textChanged() {
+        fillTextCard()
+        refresh(force = true)
+        updateWidgets()
     }
 
     /** A panel from the bottom: logo, version, links and what the app does not do. */

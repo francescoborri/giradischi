@@ -3,17 +3,30 @@ package io.github.francescoborri.giradischi
 import android.content.Context
 import android.content.SharedPreferences
 
-/** User choices: widget style, background style and which apps the widget may show. */
+/** User choices: widget style, background style, font and text size, and which apps the widget may show. */
 object Settings {
 
-    enum class Layout(val key: String, val res: Int, val label: Int) {
-        BUTTONS_RIGHT("buttons_right", R.layout.widget_l1, R.string.layout_buttons_right),
-        BIG_PLAY("big_play", R.layout.widget_l3, R.string.layout_big_play),
-        COVER("cover", R.layout.widget_l5, R.string.layout_cover),
-        MINIMAL("minimal", R.layout.widget_l6, R.string.layout_minimal),
-        EDGE_LINE("edge_line", R.layout.widget_l8, R.string.layout_edge_line),
-        DISC("disc", R.layout.widget_l9, R.string.layout_disc),
-        POSTER("poster", R.layout.widget_l10, R.string.layout_poster),
+    /** [titleSp] and [artistSp]: the style's text sizes with the Normal font at Medium size. */
+    enum class Layout(val key: String, val res: Int, val label: Int, val titleSp: Float, val artistSp: Float = 14f) {
+        BUTTONS_RIGHT("buttons_right", R.layout.widget_l1, R.string.layout_buttons_right, 20f),
+        BIG_PLAY("big_play", R.layout.widget_l3, R.string.layout_big_play, 20f),
+        COVER("cover", R.layout.widget_l5, R.string.layout_cover, 20f),
+        MINIMAL("minimal", R.layout.widget_l6, R.string.layout_minimal, 23f),
+        EDGE_LINE("edge_line", R.layout.widget_l8, R.string.layout_edge_line, 23f, 13f),
+        DISC("disc", R.layout.widget_l9, R.string.layout_disc, 20f),
+    }
+
+    /** How title and artist are written. Poster: a much heavier, larger title with the artist above it in capitals. */
+    enum class Font(val key: String, val label: Int) {
+        NORMAL("normal", R.string.font_normal),
+        POSTER("poster", R.string.font_poster),
+    }
+
+    /** Scales the text of every style. */
+    enum class TextSize(val key: String, val label: Int, val scale: Float) {
+        SMALL("small", R.string.size_small, 0.85f),
+        MEDIUM("medium", R.string.size_medium, 1f),
+        LARGE("large", R.string.size_large, 1.2f),
     }
 
     enum class Background(val key: String, val label: Int) {
@@ -27,6 +40,10 @@ object Settings {
     private const val PREFS = "settings"
     private const val K_LAYOUT = "layout"
     private const val K_BACKGROUND = "background"
+    private const val K_FONT = "font"
+    private const val K_SIZE = "text_size"
+    /** The Poster style, removed in 0.2: it became the Poster font on Big play. */
+    private const val OLD_POSTER = "poster"
     private const val K_ALLOWED = "allowed_apps"
     private const val K_MANUAL = "manual_apps"
     private const val K_SEEN = "seen_apps"
@@ -35,9 +52,30 @@ object Settings {
         ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun layout(ctx: Context): Layout {
-        val k = prefs(ctx).getString(K_LAYOUT, null)
+        val p = prefs(ctx)
+        val k = p.getString(K_LAYOUT, null)
+        if (k == OLD_POSTER) {
+            // Whoever used the Poster style keeps its look as closely as possible.
+            p.edit().putString(K_LAYOUT, Layout.BIG_PLAY.key).putString(K_FONT, Font.POSTER.key).apply()
+            return Layout.BIG_PLAY
+        }
         return Layout.entries.firstOrNull { it.key == k } ?: Layout.BIG_PLAY
     }
+
+    fun font(ctx: Context): Font {
+        layout(ctx) // moves an old Poster style over first
+        val k = prefs(ctx).getString(K_FONT, null)
+        return Font.entries.firstOrNull { it.key == k } ?: Font.NORMAL
+    }
+
+    fun setFont(ctx: Context, f: Font) = prefs(ctx).edit().putString(K_FONT, f.key).apply()
+
+    fun textSize(ctx: Context): TextSize {
+        val k = prefs(ctx).getString(K_SIZE, null)
+        return TextSize.entries.firstOrNull { it.key == k } ?: TextSize.MEDIUM
+    }
+
+    fun setTextSize(ctx: Context, t: TextSize) = prefs(ctx).edit().putString(K_SIZE, t.key).apply()
 
     fun setLayout(ctx: Context, l: Layout) = prefs(ctx).edit().putString(K_LAYOUT, l.key).apply()
 

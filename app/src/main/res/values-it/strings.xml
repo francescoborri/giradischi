@@ -27,7 +27,14 @@
     <string name="layout_minimal">Minimal</string>
     <string name="layout_edge_line">Linea</string>
     <string name="layout_disc">Disco</string>
-    <string name="layout_poster">Poster</string>
+    <string name="section_text">Testo</string>
+    <string name="font_title">Carattere</string>
+    <string name="font_normal">Normale</string>
+    <string name="font_poster">Poster</string>
+    <string name="size_title">Grandezza</string>
+    <string name="size_small">Piccolo</string>
+    <string name="size_medium">Medio</string>
+    <string name="size_large">Grande</string>
     <string name="bg_blurred">Sfocata</string>
     <string name="bg_side_fade">Dissolvenza</string>
     <string name="bg_film">Pellicola</string>

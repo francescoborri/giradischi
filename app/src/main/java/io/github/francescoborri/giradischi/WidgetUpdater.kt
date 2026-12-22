@@ -12,6 +12,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.os.SystemClock
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import io.github.francescoborri.giradischi.Settings.Background
@@ -52,6 +53,10 @@ object WidgetUpdater {
     /** A typical 4×2 widget, for previews while none is on the Home screen. */
     private val SIZE_PREVIEW = SizeF(360f, 176f)
 
+    /** Poster font: the title this much larger than the style's own, the artist at a fixed size. */
+    private const val POSTER_TITLE = 1.55f
+    private const val POSTER_ARTIST_SP = 11f
+
     private const val OFF_ICON = 0xFF3A3A3A.toInt()
 
     /** Views shown only while a session is live. */
@@ -60,7 +65,7 @@ object WidgetUpdater {
 
     // For the "System colours" background.
     private val TEXTS = intArrayOf(
-        R.id.title, R.id.artist, R.id.app_name, R.id.device_name, R.id.position, R.id.duration,
+        R.id.title, R.id.artist, R.id.title_p, R.id.artist_p, R.id.app_name, R.id.device_name, R.id.position, R.id.duration,
         R.id.resume_text, R.id.sep1, R.id.sep2, R.id.sep3,
     )
     private val ICONS = intArrayOf(
@@ -256,9 +261,7 @@ object WidgetUpdater {
             }
         }
 
-        rv.setTextViewText(R.id.title, s.title)
-        rv.setTextViewText(R.id.artist, s.artist)
-        rv.setViewVisibility(R.id.artist, if (s.artist.isBlank()) View.GONE else View.VISIBLE)
+        setTexts(ctx, rv, s, layout, large)
         s.open?.let { rv.setOnClickPendingIntent(R.id.widget_root, it) }
 
         // App
@@ -348,6 +351,36 @@ object WidgetUpdater {
         // A stopped Chronometer still recomputes its text from its base whenever the
         // launcher re-applies the views, so while paused the time crept forward: fix it as text.
         if (!(playing && speed == 1f)) rv.setTextViewText(R.id.position, formatTime(pos.coerceAtLeast(1)))
+    }
+
+    /**
+     * Title and artist in the chosen font and size. Each large style holds both a Normal and a
+     * Poster pair of texts (widgets can't change their font), and shows one of them.
+     */
+    private fun setTexts(ctx: Context, rv: RemoteViews, s: State, layout: Layout, large: Boolean) {
+        val hasArtist = s.artist.isNotBlank()
+        if (!large) {
+            rv.setTextViewText(R.id.title, s.title)
+            rv.setTextViewText(R.id.artist, s.artist)
+            rv.setViewVisibility(R.id.artist, if (hasArtist) View.VISIBLE else View.GONE)
+            return
+        }
+        val poster = Settings.font(ctx) == Settings.Font.POSTER
+        val k = Settings.textSize(ctx).scale
+        val title = if (poster) R.id.title_p else R.id.title
+        val artist = if (poster) R.id.artist_p else R.id.artist
+        rv.setViewVisibility(if (poster) R.id.title else R.id.title_p, View.GONE)
+        rv.setViewVisibility(if (poster) R.id.artist else R.id.artist_p, View.GONE)
+        rv.setTextViewText(title, s.title)
+        rv.setTextViewText(artist, s.artist)
+        rv.setViewVisibility(title, View.VISIBLE)
+        rv.setViewVisibility(artist, if (hasArtist) View.VISIBLE else View.GONE)
+        val titleSp = if (poster) layout.titleSp * POSTER_TITLE else layout.titleSp
+        val artistSp = if (poster) POSTER_ARTIST_SP else layout.artistSp
+        rv.setTextViewTextSize(title, TypedValue.COMPLEX_UNIT_SP, titleSp * k)
+        rv.setTextViewTextSize(artist, TypedValue.COMPLEX_UNIT_SP, artistSp * k)
+        // Line: the artist normally follows the time ("1:01 / 3:31 · Artist"); in Poster it moves up.
+        if (layout == Layout.EDGE_LINE) rv.setViewVisibility(R.id.sep3, if (poster || !hasArtist) View.GONE else View.VISIBLE)
     }
 
     private fun formatTime(ms: Long): String {
