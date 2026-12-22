@@ -42,9 +42,9 @@
     <string name="bg_system">Sistema</string>
 
     <!-- App -->
-    <string name="preview_live">Anteprima: cosa è in riproduzione adesso</string>
-    <string name="preview_last">Anteprima: l\'ultima cosa che hai ascoltato</string>
-    <string name="preview_sample">Anteprima di esempio</string>
+    <string name="preview_live">%1$s · cosa è in riproduzione adesso</string>
+    <string name="preview_last">%1$s · l\'ultima cosa che hai ascoltato</string>
+    <string name="preview_sample">%1$s · esempio</string>
     <string name="access_ok_title">Accesso alle notifiche attivo</string>
     <string name="access_ok_body">Il widget vede cosa è in riproduzione</string>
     <string name="access_manage">Gestisci</string>
@@ -53,10 +53,12 @@
     <string name="access_grant">Concedi l\'accesso</string>
     <string name="section_theme">Tema</string>
     <string name="theme_default">Predefinito</string>
+    <string name="theme_named">Tema %1$s</string>
     <string name="theme_n">Tema %1$d</string>
-    <string name="theme_body">Stile, sfondo e testo qui sotto appartengono al tema scelto qui. Le app usano il tema Predefinito, a meno che tu non ne scelga un altro in App nel widget.</string>
+    <string name="theme_body">Le app usano il tema Predefinito, a meno che tu non ne scelga un altro in App nel widget.</string>
     <string name="theme_add">Nuovo tema</string>
-    <string name="theme_new">Nuovo tema</string>
+    <string name="theme_new">Nome del nuovo tema</string>
+    <string name="theme_for_app">Tema per %1$s</string>
     <string name="theme_rename">Rinomina</string>
     <string name="theme_delete">Elimina</string>
     <string name="theme_delete_title">Eliminare %1$s?</string>

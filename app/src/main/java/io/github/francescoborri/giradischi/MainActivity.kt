@@ -27,7 +27,6 @@ import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -48,6 +47,7 @@ class MainActivity : Activity() {
     private lateinit var previewCaption: TextView
     private lateinit var textCard: LinearLayout
     private lateinit var themeCard: LinearLayout
+    private lateinit var themeTabs: LinearLayout
     private lateinit var accessCard: LinearLayout
     private lateinit var settingsArea: Blocker
     private lateinit var appsCard: LinearLayout
@@ -163,25 +163,33 @@ class MainActivity : Activity() {
         settingsArea = Blocker(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(settingsArea)
 
-        // The theme being edited: everything down to Text changes it.
+        // The themes as tabs on one card, which holds everything that makes up the chosen theme.
         settingsArea.addView(section(R.string.section_theme))
-        themeCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(14)) }
+        themeTabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+        }
+        settingsArea.addView(themeTabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = dp(14); marginEnd = dp(14)
+        })
+        themeCard = card().apply { setPadding(0, dp(16), 0, dp(18)) }
         settingsArea.addView(themeCard, cardLp())
-        fillThemeCard()
-
-        settingsArea.addView(section(R.string.section_layout))
-        settingsArea.addView(thumbRow(Settings.Layout.entries, layoutThumbs) { l ->
+        themeCard.addView(text(getString(R.string.theme_body), 12.5f), lp(start = 18, end = 18, bottom = 4))
+        themeCard.addView(subsection(R.string.section_layout, first = false))
+        themeCard.addView(thumbRow(Settings.Layout.entries, layoutThumbs) { l ->
             editTheme { it.copy(layout = l) }
-        }, cardLp())
-
-        settingsArea.addView(section(R.string.section_background))
-        settingsArea.addView(thumbRow(Settings.Background.entries, bgThumbs) { b ->
+        })
+        themeCard.addView(subsection(R.string.section_background))
+        themeCard.addView(thumbRow(Settings.Background.entries, bgThumbs) { b ->
             editTheme { it.copy(background = b) }
-        }, cardLp())
-
-        settingsArea.addView(section(R.string.section_text))
-        textCard = card().apply { setPadding(dp(18), dp(14), dp(18), dp(16)) }
-        settingsArea.addView(textCard, cardLp())
+        })
+        themeCard.addView(subsection(R.string.section_text))
+        textCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), 0, dp(18), 0)
+        }
+        themeCard.addView(textCard)
+        fillThemeTabs()
         fillTextCard()
 
         settingsArea.addView(section(R.string.section_apps))
@@ -208,16 +216,21 @@ class MainActivity : Activity() {
                 marginEnd = dp(8)
             })
         }
-        val hs = HorizontalScrollView(this).apply {
+        return HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
-            setPadding(dp(10), dp(12), dp(2), dp(10))
+            setPadding(dp(10), dp(4), dp(2), dp(2))
             addView(row)
         }
-        return card().apply {
-            setPadding(0, 0, 0, 0)
-            addView(hs)
-        }
+    }
+
+    /** A heading inside the theme card, after a divider. */
+    private fun subsection(title: Int, first: Boolean = false) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        if (!first) addView(divider(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+            topMargin = dp(14); bottomMargin = dp(12); marginStart = dp(18); marginEnd = dp(18)
+        })
+        addView(text(getString(title), 13f, bold = true).apply { setTextColor(accent()) }, lp(start = 18, bottom = 6))
     }
 
     private fun labelOf(item: Any?): String = when (item) {
@@ -256,6 +269,7 @@ class MainActivity : Activity() {
                 WidgetUpdater.Source.LAST -> R.string.preview_last
                 else -> R.string.preview_sample
             },
+            captionName(theme),
         )
         // A test state is labelled in orange, so it isn't mistaken for a bug.
         previewCaption.setTextColor(if (tag != null) 0xFFE5A13A.toInt() else getColor(R.color.text_secondary))
@@ -351,8 +365,8 @@ class MainActivity : Activity() {
     }
 
     private fun appRow(e: AppCatalog.Entry, on: Boolean, themes: List<Settings.Theme>): View {
-        // The app's theme, shown only once there is more than one theme to choose from.
-        val pill = if (themes.size > 1) themePill(e.pkg, themes).apply { visibility = if (on) View.VISIBLE else View.GONE } else null
+        // The app's theme, once there is more than one theme to choose from; faded while the app is off.
+        val pill = if (themes.size > 1) themePill(e.pkg).apply { setOn(on) } else null
         val sw = Switch(this).apply {
             // The default minimum height (48dp) would make every row tall; the whole row is tappable.
             minHeight = 0
@@ -360,7 +374,7 @@ class MainActivity : Activity() {
             isChecked = on
             setOnCheckedChangeListener { _, checked ->
                 Settings.setAllowed(this@MainActivity, e.pkg, checked)
-                pill?.visibility = if (checked) View.VISIBLE else View.GONE
+                pill?.setOn(checked)
                 refresh(force = true)
                 updateWidgets()
             }
@@ -381,8 +395,8 @@ class MainActivity : Activity() {
         }
     }
 
-    /** A small button with the app's theme; a tap lists the themes to choose from. */
-    private fun themePill(pkg: String, themes: List<Settings.Theme>): View {
+    /** A small button with the app's theme; a tap opens [pickAppTheme]. */
+    private fun themePill(pkg: String): View {
         val current = Settings.themeFor(this, pkg)
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -399,21 +413,62 @@ class MainActivity : Activity() {
                 setImageResource(R.drawable.ic_expand)
                 imageTintList = ColorStateList.valueOf(getColor(R.color.text_secondary))
             }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginStart = dp(2) })
-            setOnClickListener { v ->
-                val menu = PopupMenu(this@MainActivity, v)
-                themes.forEachIndexed { i, t ->
-                    menu.menu.add(0, i, i, t.label(this@MainActivity)).apply { isCheckable = true; isChecked = t.id == current.id }
-                }
-                menu.menu.setGroupCheckable(0, true, true)
-                menu.setOnMenuItemClickListener { item ->
-                    Settings.setAppTheme(this@MainActivity, pkg, themes[item.itemId].id)
+            setOnClickListener { pickAppTheme(pkg) }
+        }
+    }
+
+    /** Off: faded, and a tap on it does nothing (it would otherwise reach the row and switch the app on). */
+    private fun View.setOn(on: Boolean) {
+        isEnabled = on
+        alpha = if (on) 1f else 0.38f
+    }
+
+    /** "Theme Night" for the caption, but "Theme 2" rather than "Theme Theme 2". */
+    private fun captionName(t: Settings.Theme): String {
+        val label = t.label(this)
+        val word = getString(R.string.theme_named, "").trim()
+        return if (label.startsWith("$word ", ignoreCase = true)) label else getString(R.string.theme_named, label)
+    }
+
+    /** A panel from the bottom with every theme, drawn as the widget would look. */
+    private fun pickAppTheme(pkg: String) {
+        val body = sheetBody()
+        body.addView(text(getString(R.string.theme_for_app, AppInfo.label(this, pkg)), 18f, primary = true, bold = true), lp(bottom = 10))
+        val s = WidgetUpdater.stateForPreview(this)
+        val size = WidgetUpdater.previewSize(this)
+        val current = Settings.themeFor(this, pkg).id
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var dialog: android.app.Dialog? = null
+        for (t in Settings.themes(this)) {
+            val on = t.id == current
+            list.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), dp(10), dp(14), dp(10))
+                if (on) background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(getColor(R.color.inset_bg)) }
+                addView(PreviewHost(this@MainActivity, dp(size.width), dp(size.height)).apply {
+                    show(WidgetUpdater.preview(this@MainActivity, s, t))
+                }, LinearLayout.LayoutParams(dp(120), ViewGroup.LayoutParams.WRAP_CONTENT))
+                addView(text(t.label(this@MainActivity), 15f, primary = !on, bold = on).apply {
+                    if (on) setTextColor(accent())
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(16) })
+                if (on) addView(ImageView(this@MainActivity).apply {
+                    setImageResource(R.drawable.ic_check)
+                    imageTintList = ColorStateList.valueOf(accent())
+                }, LinearLayout.LayoutParams(dp(22), dp(22)))
+                setOnClickListener {
+                    Settings.setAppTheme(this@MainActivity, pkg, t.id)
+                    dialog?.dismiss()
                     rebuildApps()
                     updateWidgets()
-                    true
                 }
-                menu.show()
-            }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) })
         }
+        body.addView(ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(list)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        dialog = showSheet(body)
     }
 
     // --- themes ---
@@ -429,60 +484,72 @@ class MainActivity : Activity() {
 
     private fun selectTheme(id: String) {
         Settings.setEditing(this, id)
-        fillThemeCard()
+        fillThemeTabs()
         fillTextCard()
         refresh(force = true)
     }
 
-    /** The themes as chips, the edited one filled, then "+"; rename and delete for all but Default. */
-    private fun fillThemeCard() {
-        themeCard.removeAllViews()
+    /**
+     * The themes as tabs on top of the theme card: the chosen one shares the card's colour and joins
+     * it. Then "+", and rename and delete for every theme but Default.
+     */
+    private fun fillThemeTabs() {
+        themeTabs.removeAllViews()
         val themes = Settings.themes(this)
         val current = editing()
-        val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val r = dp(18).toFloat()
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+        }
         for (t in themes) {
             val on = t.id == current.id
-            chips.addView(text(t.label(this), 13.5f, primary = !on, bold = on).apply {
+            tabs.addView(text(t.label(this), 14f, primary = !on, bold = on).apply {
                 gravity = Gravity.CENTER
-                setPadding(dp(16), dp(9), dp(16), dp(9))
-                if (on) setTextColor(onAccent())
-                background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(if (on) accent() else getColor(R.color.inset_bg)) }
+                setPadding(dp(18), dp(12), dp(18), dp(12))
+                if (on) {
+                    setTextColor(accent())
+                    background = GradientDrawable().apply {
+                        cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                        setColor(getColor(R.color.card_bg))
+                    }
+                }
                 isSelected = on
                 setOnClickListener { if (!on) selectTheme(t.id) }
-            }, lp(end = 6))
+            })
         }
-        chips.addView(ImageView(this).apply {
+        tabs.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_add)
-            imageTintList = ColorStateList.valueOf(getColor(R.color.text_primary))
+            imageTintList = ColorStateList.valueOf(getColor(R.color.text_secondary))
             contentDescription = getString(R.string.theme_add)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.inset_bg)) }
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener { addTheme() }
-        }, LinearLayout.LayoutParams(dp(38), dp(38)))
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        row.addView(HorizontalScrollView(this).apply {
+        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(2) })
+        themeTabs.addView(HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            addView(chips)
+            addView(tabs)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (!current.isDefault) {
             for ((icon, desc, action) in listOf(
                 Triple(R.drawable.ic_edit, R.string.theme_rename, { renameTheme(current) }),
                 Triple(R.drawable.ic_delete, R.string.theme_delete, { deleteTheme(current) }),
             )) {
-                row.addView(ImageView(this).apply {
+                themeTabs.addView(ImageView(this).apply {
                     setImageResource(icon)
                     imageTintList = ColorStateList.valueOf(getColor(R.color.text_secondary))
                     contentDescription = getString(desc)
-                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
                     setOnClickListener { action() }
-                }, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(2) })
+                }, LinearLayout.LayoutParams(dp(42), dp(42)).apply { bottomMargin = dp(2) })
             }
         }
-        themeCard.addView(row)
-        themeCard.addView(text(getString(R.string.theme_body), 12.5f), lp(top = 10, start = 8, end = 8))
+        // The card's corner under the first tab is square, so that tab joins it.
+        val first = themes.first().id == current.id
+        themeCard.background = GradientDrawable().apply {
+            val c = dp(24).toFloat()
+            cornerRadii = floatArrayOf(if (first) 0f else c, if (first) 0f else c, c, c, c, c, c, c)
+            setColor(getColor(R.color.card_bg))
+        }
     }
 
     /** Asks for a theme's name; an empty one keeps [suggested]. */
@@ -523,8 +590,9 @@ class MainActivity : Activity() {
     private fun renameTheme(t: Settings.Theme) {
         askName(R.string.theme_rename, t.label(this), t.label(this)) { name ->
             Settings.saveTheme(this, t.copy(name = name))
-            fillThemeCard()
+            fillThemeTabs()
             rebuildApps()
+            refresh(force = true)
         }
     }
 
@@ -632,21 +700,7 @@ class MainActivity : Activity() {
 
     /** A panel from the bottom: logo, version, links and what the app does not do. */
     private fun showAbout() {
-        val dialog = android.app.Dialog(this)
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(20), dp(10), dp(20), dp(20))
-            background = GradientDrawable().apply {
-                val r = dp(28).toFloat()
-                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                setColor(getColor(R.color.sheet_bg))
-            }
-        }
-        body.addView(View(this).apply {
-            background = GradientDrawable().apply { cornerRadius = dp(2).toFloat(); setColor(getColor(R.color.text_secondary)) }
-            alpha = 0.5f
-        }, LinearLayout.LayoutParams(dp(36), dp(4)).apply { bottomMargin = dp(16) })
+        val body = sheetBody()
         body.addView(ImageView(this).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(64), dp(64)))
         body.addView(text(getString(R.string.app_name), 22f, primary = true, bold = true), lp(top = 10))
         body.addView(text(getString(R.string.info_version, versionName()), 12.5f), lp(top = 2))
@@ -706,6 +760,28 @@ class MainActivity : Activity() {
             topMargin = dp(10)
         })
 
+        showSheet(body)
+    }
+
+    /** The content of a panel from the bottom: rounded top corners and a handle. */
+    private fun sheetBody() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(dp(20), dp(10), dp(20), dp(20))
+        background = GradientDrawable().apply {
+            val r = dp(28).toFloat()
+            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            setColor(getColor(R.color.sheet_bg))
+        }
+        addView(View(this@MainActivity).apply {
+            background = GradientDrawable().apply { cornerRadius = dp(2).toFloat(); setColor(getColor(R.color.text_secondary)) }
+            alpha = 0.5f
+        }, LinearLayout.LayoutParams(dp(36), dp(4)).apply { bottomMargin = dp(16) })
+    }
+
+    /** Shows [body] as a panel from the bottom edge, closed by a tap outside it. */
+    private fun showSheet(body: LinearLayout): android.app.Dialog {
+        val dialog = android.app.Dialog(this)
         dialog.setContentView(body)
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.apply {
@@ -725,6 +801,7 @@ class MainActivity : Activity() {
             }
         }
         dialog.show()
+        return dialog
     }
 
     private fun hasWidgets(): Boolean {

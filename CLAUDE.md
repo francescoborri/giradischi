@@ -23,9 +23,9 @@ Giradischi è un widget Android nativo per la Home che mostra cosa sta suonando 
 
 ```
 app/src/main/java/io/github/francescoborri/giradischi/
-  MainActivity.kt          app: anteprima dal vivo, accesso notifiche, Tema (chip), stile widget, stile
-                           sfondo, sezione Testo (carattere e grandezza), app ammesse con il loro tema,
-                           lingua, Informazioni
+  MainActivity.kt          app: anteprima dal vivo, accesso notifiche, Tema (schede con stile widget,
+                           sfondo e testo), app ammesse con il loro tema, lingua, Informazioni;
+                           pannelli dal basso (sheetBody/showSheet)
   WidgetUpdater.kt         costruisce i RemoteViews: State, realState/sampleState/emptyState,
                            views(), setTexts(), setProgress(), anteprime; contiene anche Art (cache
                            delle bitmap) e DefaultArt (copertina predefinita e disco predefinito)
@@ -56,7 +56,7 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 - **Un layout per widget, scelto dalla sua misura.** Non usare `RemoteViews(Map<SizeF, RemoteViews>)`: rompe `partiallyUpdateAppWidget`, che si fondeva solo con le azioni di primo livello, e la barra di avanzamento si bloccava. `sizeOf()` / `isLarge()` decidono tra lo stile scelto e `widget_small`.
 - One UI dispone il widget più grande (es. 401×218 dp) e poi lo rimpicciolisce (`hsResizeRatio` ≈ 0,83). L'anteprima nell'app usa la misura reale del primo widget grande (`previewSize`); senza widget usa `SIZE_PREVIEW` (360×176).
 - **Carattere e grandezza:** RemoteViews non può cambiare il font a runtime. Ogni layout grande ha due coppie di testi: `title`/`artist` (Normale) e `title_p`/`artist_p` (Poster, nascoste di default, stili `W.PosterTitle`/`W.PosterArtist`). `setTexts()` ne mostra una e imposta le grandezze con `setTextViewTextSize`. Basi in `Settings.Layout.titleSp/artistSp`; Poster = titolo ×1,55 e artista 11 sp; Piccolo/Medio/Grande = ×0,85/1/1,2.
-- **Temi per app:** un tema è stile + sfondo + carattere + grandezza. Il **Predefinito** non si elimina e sta nelle chiavi di sempre (`layout`, `background`, `font`, `text_size`); gli altri sono un JSON in `themes`, la mappa app → tema in `app_themes`, il tema aperto nell'app in `editing_theme`. Il widget usa `Settings.themeFor(pkg)` dell'app mostrata (anche in "Riprendi su"); senza app, il Predefinito. Sezioni Stile/Sfondo/Testo modificano il tema selezionato nei chip; il menu del tema nella riga di un'app compare solo con almeno due temi.
+- **Temi per app:** un tema è stile + sfondo + carattere + grandezza. Il **Predefinito** non si elimina e sta nelle chiavi di sempre (`layout`, `background`, `font`, `text_size`); gli altri sono un JSON in `themes`, la mappa app → tema in `app_themes`, il tema aperto nell'app in `editing_theme`. Il widget usa `Settings.themeFor(pkg)` dell'app mostrata (anche in "Riprendi su"); senza app, il Predefinito. I temi sono **schede** attaccate a un unico riquadro che contiene Stile widget, Sfondo e Testo del tema selezionato; la didascalia dell'anteprima dice il tema ("Tema Notte · …", ma "Tema 2 · …" senza ripetere la parola). Con almeno due temi ogni app ha il tasto del suo tema (sbiadito e inattivo se l'app è spenta), che apre un pannello dal basso con una miniatura per tema.
 - Lo **stile Poster** è stato tolto: chi lo aveva passa da solo a Play grande + carattere Poster (`Settings.layout()`).
 - Le **azioni su id che un layout non ha vengono ignorate** da RemoteViews: non serve che ogni layout abbia tutte le viste (es. Copertina e Disco non hanno `app_name`/`device_name`).
 - `LIVE_ONLY` = viste nascoste quando non c'è niente in riproduzione. Stato inattivo: riga "Riprendi su <App>" (`w_resume`) e copertina desaturata/scurita.
@@ -112,7 +112,7 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 ## Decisioni di design già prese
 
 - Stili widget: Tasti a destra, Play grande (predefinito), Copertina, Minimal, Linea, Disco. Sfondi: Film (predefinito), Sfocato, Sfumato laterale, Tinta unita, Sistema.
-- Impostazioni uguali per tutti i widget, ma l'aspetto dipende dal **tema dell'app** che suona (proposta A: chip in cima, tema nella riga dell'app). Il widget piccolo segue solo lo sfondo del tema.
+- Impostazioni uguali per tutti i widget, ma l'aspetto dipende dal **tema dell'app** che suona (schede del tema su un unico riquadro, tasto del tema nella riga dell'app, scelta in un pannello dal basso). Il widget piccolo segue solo lo sfondo del tema.
 - Le app mostrate sono una **whitelist** ("App nel widget"); le candidate arrivano da AppCatalog e dalle app viste suonare.
 - Stato inattivo: "Riprendi su <App>" + copertina desaturata.
 - Toccare l'uscita audio non apre niente (è stato tolto).
