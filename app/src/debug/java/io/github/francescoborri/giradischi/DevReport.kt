@@ -27,9 +27,10 @@ import kotlin.math.roundToInt
  * Started from adb only (it needs the DUMP permission, which the shell has): see tools/layout-report.sh.
  *
  * Extras, all optional, comma-separated: layout, font, size (S/M/L), state (sample, long_title,
- * long_video, resume, empty, no_access), w/h (dp, default the real widget's size), small (true: the
+ * long_video, resume, empty, no_access; or real, what really plays, only when named), w/h (dp, default the real widget's size), small (true: the
  * small widget), all (true: every combination, not only those with problems), detail (one
- * combination, e.g. "big_play/poster/L/long_title": every view with its bounds).
+ * combination, e.g. "big_play/poster/L/long_title": every view with its bounds), png (true: also
+ * save each combination as an image in the app's cache, report/<name>.png, to pull with adb).
  */
 class DevReport : BroadcastReceiver() {
 
@@ -61,6 +62,8 @@ class DevReport : BroadcastReceiver() {
         val hDp = intent.getStringExtra("h")?.toFloatOrNull() ?: if (small) SMALL_H else real.height
         val showAll = intent.getStringExtra("all") == "true"
         val detail = intent.getStringExtra("detail")
+        val png = intent.getStringExtra("png") == "true"
+        val dir = java.io.File(ctx.cacheDir, "report").apply { deleteRecursively(); if (png) mkdirs() }
 
         val layouts = list("layout")?.mapNotNull { k -> Layout.entries.firstOrNull { it.key == k } } ?: Layout.entries
         val fonts = list("font")?.mapNotNull { k -> Font.entries.firstOrNull { it.key == k } } ?: Font.entries
@@ -75,13 +78,17 @@ class DevReport : BroadcastReceiver() {
         var bad = 0
         for (c in combos) {
             // null is the screenshot sample, so look the name up rather than the value
-            if (c.state !in STATES) continue
-            val s = DevTools.testState(ctx, STATES[c.state]) ?: continue
+            val s = when {
+                c.state == "real" -> WidgetUpdater.realState(ctx)
+                c.state in STATES -> DevTools.testState(ctx, STATES[c.state]) ?: continue
+                else -> continue
+            }
             val theme = Settings.Theme(Settings.DEFAULT, null, c.layout, Settings.Background.FILM, c.font, c.size)
             val root = render(ctx, WidgetUpdater.views(ctx, s, theme, c.large), wDp, hDp)
             val r = check(ctx, root, c)
             if (r.problems.isNotEmpty()) bad++
             if (detail != null) dump(ctx, root)
+            if (png) save(root, java.io.File(dir, c.name.replace('/', '_') + ".png"))
             if (showAll || detail != null || r.problems.isNotEmpty()) {
                 Log.i(TAG, "${c.name}  ${r.texts}  margins=${r.margins}  " + (if (r.problems.isEmpty()) "OK" else "PROBLEMS: " + r.problems.joinToString("; ")))
             }
@@ -146,6 +153,14 @@ class DevReport : BroadcastReceiver() {
             all.minOf { it.left }, all.minOf { it.top }, bounds.right - all.maxOf { it.right }, bounds.bottom - all.maxOf { it.bottom },
         ).joinToString(",") { (it / d).fmt() }
         return Result(texts.joinToString(" "), m, problems)
+    }
+
+    /** The widget as drawn, for looking at it rather than measuring it. */
+    private fun save(root: View, file: java.io.File) {
+        val b = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
+        root.draw(android.graphics.Canvas(b))
+        file.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        b.recycle()
     }
 
     /** Every view of one combination with its bounds in dp, for measuring. */

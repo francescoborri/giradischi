@@ -5,6 +5,7 @@
 #   tools/layout-report.sh layout=disc,cover size=L all=true
 #   tools/layout-report.sh detail=big_play/poster/L/long_title
 #   tools/layout-report.sh small=true w=401 h=90
+#   tools/layout-report.sh png=true state=resume   also pulls the images into ./report-png/
 set -e
 PKG=io.github.francescoborri.giradischi.dev
 extras=""
@@ -19,3 +20,11 @@ while [ $i -lt 60 ]; do
     sleep 1; i=$((i + 1))
 done
 adb logcat -d -s GiradischiReport:I -v raw | grep -v "^--------- beginning"
+# Images, when asked for: pulled from the app's cache into ./report-png/.
+case " $* " in *" png=true "*)
+    rm -rf report-png && mkdir report-png
+    for f in $(adb shell run-as $PKG ls cache/report); do
+        adb exec-out run-as $PKG cat "cache/report/$f" > "report-png/$f"
+    done
+    echo "Images in report-png/" ;;
+esac
