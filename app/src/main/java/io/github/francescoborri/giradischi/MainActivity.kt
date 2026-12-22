@@ -489,21 +489,24 @@ class MainActivity : Activity() {
         val themes = Settings.themes(this)
         val current = editing()
         val r = dp(18).toFloat()
+        val foot = dp(10)
         val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
+            // The chosen tab's curves reach past it, into its neighbours' padding and, for the
+            // last tab, into this end padding.
+            clipChildren = false
+            setPadding(0, 0, foot, 0)
         }
-        val foot = dp(10)
         var chosen: View? = null
         for ((i, t) in themes.withIndex()) {
             val on = t.id == current.id
-            // Every tab leaves room for the curves that join the chosen one to the card, except on
-            // the left of the first, which sits flush with the card's (then square) corner.
+            // The first tab sits flush with the card's (then square) corner: no curve on its left.
             val left = i > 0
             tabs.addView(text(t.label(this), 14f, primary = !on, bold = on).apply {
                 gravity = Gravity.CENTER
-                // 10 dp of text padding and 10 of foot each side: 40 dp between two names.
-                setPadding(dp(10) + (if (left) foot else 0), dp(12), dp(10) + foot, dp(12))
+                // 20 dp each side: room inside the chosen tab, and 40 dp between two names.
+                setPadding(dp(20), dp(12), dp(20), dp(12))
                 if (on) chosen = this
                 if (on) {
                     setTextColor(accent())
@@ -1025,11 +1028,13 @@ private class TabShape(color: Int, private val radius: Float, private val foot: 
 
     override fun onBoundsChange(bounds: android.graphics.Rect) {
         val w = bounds.width().toFloat(); val h = bounds.height().toFloat()
-        val x0 = if (leftFoot) foot else 0f
-        val x1 = w - foot
+        // The tab fills its bounds; the curves that join it to the card reach out past them,
+        // into the gap next to it (the row doesn't clip its tabs).
+        val x0 = 0f
+        val x1 = w
         val r = radius; val f = foot
         path.reset()
-        path.moveTo(0f, h)
+        path.moveTo(if (leftFoot) -f else 0f, h)
         if (leftFoot) path.arcTo(android.graphics.RectF(x0 - 2 * f, h - 2 * f, x0, h), 90f, -90f)
         path.lineTo(x0, r)
         path.arcTo(android.graphics.RectF(x0, 0f, x0 + 2 * r, 2 * r), 180f, 90f)
