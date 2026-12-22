@@ -245,7 +245,8 @@ object WidgetUpdater {
         )
     }
 
-    private fun views(ctx: Context, s: State, theme: Settings.Theme, large: Boolean): RemoteViews {
+    /** The widget for [s] in [theme]: the theme's style when [large], the small one-line widget otherwise. */
+    internal fun views(ctx: Context, s: State, theme: Settings.Theme, large: Boolean): RemoteViews {
         val layout = theme.layout
         val bg = theme.background
         val rv = RemoteViews(ctx.packageName, if (large) layout.res else R.layout.widget_small)

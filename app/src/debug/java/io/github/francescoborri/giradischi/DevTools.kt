@@ -61,12 +61,16 @@ object DevTools {
 
     fun state(ctx: Context): WidgetUpdater.State? {
         if (!isForcing(ctx)) return null
+        return testState(ctx, if (screenshot(ctx)) null else forced(ctx))
+    }
+
+    /** The widget's state for a test state; null [f]: the fixed sample of screenshot mode. */
+    fun testState(ctx: Context, f: Forced?): WidgetUpdater.State? {
         // Made-up data, so never the name of the user's own headphones.
         val device = OutputDevice.Info(ctx.getString(R.string.output_wired), R.drawable.ic_headphones)
         val sample = WidgetUpdater.sampleState(ctx, device)
         // Fixed at 1:00: speed 0 stops the time, which is then written as text.
-        if (screenshot(ctx)) return sample.copy(positionMs = 60_000, speed = 0f)
-        val f = forced(ctx)
+        if (f == null) return sample.copy(positionMs = 60_000, speed = 0f)
         val testApp = ctx.getString(R.string.dev_test_app, ctx.getString(f.label))
         return when (f) {
             Forced.REAL -> null

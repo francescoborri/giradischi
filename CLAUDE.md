@@ -45,7 +45,9 @@ app/src/main/res/layout/
   widget_l6  Minimal            widget_l8  Linea                       widget_l9  Disco
   widget_small                  widget piccolo a una riga, uguale per tutti gli stili
   w_chips, w_chips_compact, w_icons, w_progress, w_resume   pezzi riusati dai layout
-app/src/debug/             solo build Dev: DevTools.kt, DevToolsActivity.kt, risorse dev
+app/src/debug/             solo build Dev: DevTools.kt, DevToolsActivity.kt, DevReport.kt (rapporto
+                           di layout), risorse dev
+tools/layout-report.sh     lancia il rapporto di layout sul telefono e ne stampa il risultato
 app/src/release/           DevTools.kt "vuoto" (stesse firme, nessun effetto; R8 lo elimina)
 docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 .github/workflows/         build.yml (assembleDebug a ogni push) e release.yml (sui tag)
@@ -90,6 +92,7 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 - Il telefono è collegato con adb via Wi-Fi. Se `adb devices` è vuoto, chiedi all'utente di ricollegarlo: **l'abbinamento e i codici li fa lui**. Non leggere il terminale per i codici.
 - **Prima di qualsiasi cosa sul telefono:** `adb shell settings put system screen_off_timeout 600000` (10 minuti). **Alla fine:** rimetti il valore di prima (di solito `30000`, 30 s), anche se il lavoro si interrompe.
 - Prima di interagire controlla che l'utente non stia usando il telefono: `adb shell dumpsys activity activities | grep -m1 topResumedActivity`. Se c'è un'altra app, aspetta.
+- **Per verificare i layout usa prima il rapporto**, non gli screenshot: `tools/layout-report.sh` disegna fuori schermo, alla misura reale del widget, tutte le combinazioni (6 stili × 3 caratteri × 3 grandezze × 6 stati: sample, long_title, long_video, resume, empty, no_access) in pochi secondi. Stampa solo quelle con problemi: viste sovrapposte, fuori dal widget, testo tagliato in altezza, testi dell'esempio troncati. Opzioni come `chiave=valore`: `layout=disc,cover`, `font=serif`, `size=L`, `state=long_title`, `w=… h=…` (dp), `small=true` (widget piccolo, 90 dp di altezza), `all=true` (anche quelle a posto, con righe di titolo/artista e margini), `detail=big_play/poster/L/long_title` (ogni vista con posizione e misura in dp). Non tocca lo schermo né le preferenze. Gli screenshot servono per giudicare l'aspetto, non per misurare. Per l'interfaccia dell'app, `adb shell uiautomator dump` dà posizioni e testi delle viste sullo schermo.
 - Prova sulla **build Dev**, non sull'app pubblicata. Verifica le modifiche nell'**anteprima dell'app**: l'utente ha detto che basta, non serve controllare il widget in Home.
 - Prova **sia con i dati reali sia con quelli d'esempio** (modalità screenshot) e, se serve, con gli stati forzati.
 - Preferenze della Dev: `run-as io.github.francescoborri.giradischi.dev` su `shared_prefs/settings.xml` (layout, background, font, text_size, app) e `shared_prefs/dev.xml` (`forced`, `screenshot`). Prima di cambiarle **salvane una copia** e alla fine rimettile com'erano. Dopo averle sostituite: `am force-stop`, avvia l'app, aspetta qualche secondo (la prima apertura a volte mostra ancora le impostazioni vecchie: riavviala).
