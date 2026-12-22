@@ -252,7 +252,12 @@ object WidgetUpdater {
 
         // Cover tile or disc
         if (large && (layout == Layout.COVER || layout == Layout.DISC)) {
-            val art = if (layout == Layout.COVER) Art.tile(s.key, s.cover, off) else Art.disc(s.key, s.cover, off)
+            val art = when {
+                layout == Layout.COVER -> Art.tile(s.key, s.cover, off)
+                // Without a cover the Disc gets the default record centred on its spindle.
+                s.cover === DefaultArt.cover(ctx) -> Art.disc(DefaultArt.DISC_KEY, DefaultArt.disc(ctx), off)
+                else -> Art.disc(s.key, s.cover, off)
+            }
             if (art != null) {
                 rv.setImageViewBitmap(R.id.cover, art)
                 rv.setViewVisibility(R.id.cover, View.VISIBLE)
@@ -270,6 +275,11 @@ object WidgetUpdater {
             rv.setTextViewText(R.id.app_name, s.appName)
             if (s.appIcon != null) rv.setImageViewBitmap(R.id.app_icon, s.appIcon)
             else rv.setImageViewResource(R.id.app_icon, R.drawable.ic_music)
+            // Where the app is only an icon at the left edge, pull the generic note in to line up
+            // with the title (its glyph sits inside its box); a real app icon already fills its box.
+            if (large && (layout == Layout.EDGE_LINE || layout == Layout.DISC)) {
+                rv.setViewLayoutMargin(R.id.chip_app, RemoteViews.MARGIN_START, if (s.appIcon == null) -4f else 0f, TypedValue.COMPLEX_UNIT_DIP)
+            }
             s.open?.let { rv.setOnClickPendingIntent(R.id.chip_app, it) }
         } else {
             rv.setViewVisibility(R.id.chip_app, View.INVISIBLE)
@@ -456,7 +466,19 @@ object Art {
  */
 object DefaultArt {
     const val KEY = "default"
+    const val DISC_KEY = "default-disc"
     @Volatile private var bitmap: Bitmap? = null
+    @Volatile private var discBitmap: Bitmap? = null
+
+    /** The same record, centred: for the Disc style, where it sits on the turntable's spindle. */
+    fun disc(ctx: Context): Bitmap = discBitmap ?: synchronized(this) {
+        discBitmap ?: Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888).also {
+            val d = ctx.getDrawable(R.drawable.default_disc)!!
+            d.setBounds(0, 0, 512, 512)
+            d.draw(Canvas(it))
+            discBitmap = it
+        }
+    }
 
     fun cover(ctx: Context): Bitmap = bitmap ?: synchronized(this) {
         bitmap ?: Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888).also {

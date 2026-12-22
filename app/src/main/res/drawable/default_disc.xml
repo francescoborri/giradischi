@@ -1,0 +1,28 @@
+<!-- The default cover for the Disc style: the same record, centred on the turntable's spindle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="100dp" android:height="100dp" android:viewportWidth="100" android:viewportHeight="100">
+    <path android:fillColor="#FF1D4A47" android:pathData="M0,0h100v100h-100z"/>
+    <path android:pathData="M0,0h100v100h-100z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="18" android:centerY="18" android:gradientRadius="60">
+                <item android:offset="0" android:color="#FFE58A3A"/>
+                <item android:offset="0.45" android:color="#8CB4572E"/>
+                <item android:offset="1" android:color="#001D4A47"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FF121212" android:pathData="M7,50a43,43 0,1 1,86,0a43,43 0,1 1,-86,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M31.0,50a19.0,19.0 0,1 1,38.0,0a19.0,19.0 0,1 1,-38.0,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M28.8,50a21.2,21.2 0,1 1,42.4,0a21.2,21.2 0,1 1,-42.4,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M26.6,50a23.4,23.4 0,1 1,46.8,0a23.4,23.4 0,1 1,-46.8,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M24.4,50a25.6,25.6 0,1 1,51.2,0a25.6,25.6 0,1 1,-51.2,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M22.2,50a27.8,27.8 0,1 1,55.6,0a27.8,27.8 0,1 1,-55.6,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M20.0,50a30.0,30.0 0,1 1,60.0,0a30.0,30.0 0,1 1,-60.0,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M17.8,50a32.2,32.2 0,1 1,64.4,0a32.2,32.2 0,1 1,-64.4,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M15.6,50a34.4,34.4 0,1 1,68.8,0a34.4,34.4 0,1 1,-68.8,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M13.4,50a36.6,36.6 0,1 1,73.2,0a36.6,36.6 0,1 1,-73.2,0z"/>
+    <path android:strokeColor="#1FFFFFFF" android:strokeWidth="0.4" android:pathData="M11.2,50a38.8,38.8 0,1 1,77.6,0a38.8,38.8 0,1 1,-77.6,0z"/>
+    <path android:strokeColor="#29FFFFFF" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M50,11A39,39 0,0 1,88 42"/>
+    <path android:fillColor="#FFE58A3A" android:pathData="M34,50a16,16 0,1 1,32,0a16,16 0,1 1,-32,0z"/>
+    <path android:fillColor="#FFF1E6D2" android:pathData="M41,50a9,9 0,1 1,18,0a9,9 0,1 1,-18,0z"/>
+</vector>

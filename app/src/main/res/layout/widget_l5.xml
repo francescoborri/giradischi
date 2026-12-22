@@ -1,4 +1,4 @@
-<!-- Style 5: sharp cover in a tile on the left, like the media notification. -->
+<!-- Style 5: sharp cover in a tile on the left with the progress along its bottom; everything else centred beside it. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     style="@style/W.Root">
@@ -13,98 +13,133 @@
         android:orientation="horizontal"
         android:padding="14dp">
 
-        <ImageView
-            android:id="@+id/cover"
+        <FrameLayout
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:adjustViewBounds="true"
             android:background="@drawable/cover_bg"
-            android:clipToOutline="true"
-            android:importantForAccessibility="no"
-            android:maxWidth="180dp"
-            android:scaleType="centerCrop" />
+            android:clipToOutline="true">
+
+            <ImageView
+                android:id="@+id/cover"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:adjustViewBounds="true"
+                android:importantForAccessibility="no"
+                android:maxWidth="180dp"
+                android:scaleType="centerCrop" />
+
+            <!-- Minutes on the cover, over a shade -->
+            <LinearLayout
+                android:id="@+id/progress_row"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_gravity="bottom"
+                android:background="@drawable/cover_scrim"
+                android:gravity="bottom"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="10dp">
+
+                <Chronometer
+                    android:id="@+id/position"
+                    style="@style/W.Time" />
+
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/duration"
+                    style="@style/W.Time"
+                    android:text="--:--" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/progress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_gravity="bottom"
+                android:max="1000"
+                android:maxHeight="4dp"
+                android:minHeight="4dp"
+                android:progressDrawable="@drawable/progress_edge" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="14dp"
             android:layout_weight="1"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingTop="2dp">
 
-            <include layout="@layout/w_chips_compact" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="vertical">
-            <TextView
-                android:id="@+id/artist_p"
-                style="@style/W.PosterArtist"
-                android:text="@string/sample_artist" />
-            <TextView
-                android:id="@+id/title"
-                style="@style/W.Title"
-                android:text="@string/sample_title" />
-            <TextView
-                android:id="@+id/title_p"
-                style="@style/W.PosterTitle"
-                android:text="@string/sample_title" />
-
-            <TextView
-                android:id="@+id/artist"
-                style="@style/W.Artist"
-                android:text="@string/sample_artist" />
-            </LinearLayout>
+            <include layout="@layout/w_icons" />
 
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
+            <TextView
+                android:id="@+id/artist_p"
+                style="@style/W.PosterArtist"
+                android:gravity="center_horizontal"
+                android:text="@string/sample_artist" />
+            <TextView
+                android:id="@+id/title"
+                style="@style/W.Title"
+                android:gravity="center_horizontal"
+                android:text="@string/sample_title" />
+            <TextView
+                android:id="@+id/title_p"
+                style="@style/W.PosterTitle"
+                android:gravity="center_horizontal"
+                android:text="@string/sample_title" />
+            <TextView
+                android:id="@+id/artist"
+                style="@style/W.Artist"
+                android:gravity="center_horizontal"
+                android:text="@string/sample_artist" />
+
+            <include
+                layout="@layout/w_resume"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="20dp">
-
-                <include
-                    layout="@layout/w_progress"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical" />
-
-                <include
-                    layout="@layout/w_resume"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical" />
-            </FrameLayout>
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
                 android:gravity="center"
                 android:orientation="horizontal">
 
                 <ImageView android:id="@+id/slot1" style="@style/W.Slot" />
                 <ImageView android:id="@+id/btn_prev" style="@style/W.Btn" android:contentDescription="@string/previous" android:src="@drawable/ic_prev" />
-            <FrameLayout
-                android:id="@+id/btn_play"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="4dp"
-                android:background="@drawable/play_bg_md">
+                <FrameLayout
+                    android:id="@+id/btn_play"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/play_bg_md">
 
-                <ImageView
-                    android:id="@+id/play_icon"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/play_pause"
-                    android:src="@drawable/ic_play" />
-            </FrameLayout>
+                    <ImageView
+                        android:id="@+id/play_icon"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/play_pause"
+                        android:src="@drawable/ic_play" />
+                </FrameLayout>
                 <ImageView android:id="@+id/btn_next" style="@style/W.Btn" android:contentDescription="@string/next" android:src="@drawable/ic_next" />
                 <ImageView android:id="@+id/slot2" style="@style/W.Slot" />
             </LinearLayout>

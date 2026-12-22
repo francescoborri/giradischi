@@ -57,33 +57,34 @@ object BackgroundRenderer {
     fun tile(cover: Bitmap): Bitmap = crop(soft(cover), 360, 360, 1f)
 
     /**
-     * The "Disc" style: a round cover with a spindle hole, bleeding off the right edge,
-     * drawn on a transparent canvas the size of the widget.
+     * The "Disc" style: the cover as a round record with a soft shadow, on a square transparent
+     * canvas. The layout places it so that it comes out of the widget's right edge.
      */
     fun disc(cover: Bitmap): Bitmap {
-        val out = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val r = DISC_R
+        val size = 2 * (r + DISC_PAD)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
-        val r = HEIGHT * 0.6f
-        val cx = WIDTH * 0.845f
-        val cy = HEIGHT / 2f
-        c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val cx = size / 2f
+        c.drawCircle(cx, cx, r.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            setShadowLayer(34f, 0f, 8f, Color.argb(120, 0, 0, 0))
+            setShadowLayer(30f, 0f, 8f, Color.argb(120, 0, 0, 0))
         })
-        val art = crop(soft(cover), (2 * r).toInt(), (2 * r).toInt(), 1f)
-        c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        val art = crop(soft(cover), 2 * r, 2 * r, 1f)
+        c.drawCircle(cx, cx, r.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             shader = BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-                setLocalMatrix(Matrix().apply { setTranslate(cx - r, cy - r) })
+                setLocalMatrix(Matrix().apply { setTranslate(cx - r, cx - r) })
             }
         })
-        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        ring.strokeWidth = 2f; ring.color = Color.argb(40, 255, 255, 255)
-        c.drawCircle(cx, cy, r - 1f, ring)
-        ring.strokeWidth = 7f; ring.color = Color.argb(64, 255, 255, 255)
-        c.drawCircle(cx, cy, 21f, ring)
-        c.drawCircle(cx, cy, 17f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1B1B1B.toInt() })
+        c.drawCircle(cx, cx, r - 1.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 3f; color = Color.argb(40, 255, 255, 255)
+        })
         return out
     }
+
+    /** Record radius and shadow margin in pixels: 248dp across in a 272dp view (see widget_l9). */
+    private const val DISC_R = 310
+    private const val DISC_PAD = 30
 
     // --- styles ---
 
