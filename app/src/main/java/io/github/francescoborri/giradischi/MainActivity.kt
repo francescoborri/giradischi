@@ -23,9 +23,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
+import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -45,6 +47,7 @@ class MainActivity : Activity() {
     private lateinit var preview: PreviewHost
     private lateinit var previewCaption: TextView
     private lateinit var textCard: LinearLayout
+    private lateinit var themeCard: LinearLayout
     private lateinit var accessCard: LinearLayout
     private lateinit var settingsArea: Blocker
     private lateinit var appsCard: LinearLayout
@@ -160,18 +163,20 @@ class MainActivity : Activity() {
         settingsArea = Blocker(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(settingsArea)
 
+        // The theme being edited: everything down to Text changes it.
+        settingsArea.addView(section(R.string.section_theme))
+        themeCard = card().apply { setPadding(dp(10), dp(10), dp(10), dp(14)) }
+        settingsArea.addView(themeCard, cardLp())
+        fillThemeCard()
+
         settingsArea.addView(section(R.string.section_layout))
         settingsArea.addView(thumbRow(Settings.Layout.entries, layoutThumbs) { l ->
-            Settings.setLayout(this, l)
-            refresh(force = true)
-            updateWidgets()
+            editTheme { it.copy(layout = l) }
         }, cardLp())
 
         settingsArea.addView(section(R.string.section_background))
         settingsArea.addView(thumbRow(Settings.Background.entries, bgThumbs) { b ->
-            Settings.setBackground(this, b)
-            refresh(force = true)
-            updateWidgets()
+            editTheme { it.copy(background = b) }
         }, cardLp())
 
         settingsArea.addView(section(R.string.section_text))
@@ -244,8 +249,7 @@ class MainActivity : Activity() {
         lastSignature = s.signature
         lastTag = tag
 
-        val layout = Settings.layout(this)
-        val bg = Settings.background(this)
+        val theme = editing()
         previewCaption.text = tag ?: getString(
             when (s.source) {
                 WidgetUpdater.Source.LIVE -> R.string.preview_live
@@ -255,14 +259,14 @@ class MainActivity : Activity() {
         )
         // A test state is labelled in orange, so it isn't mistaken for a bug.
         previewCaption.setTextColor(if (tag != null) 0xFFE5A13A.toInt() else getColor(R.color.text_secondary))
-        preview.show(WidgetUpdater.preview(this, s, layout, bg))
+        preview.show(WidgetUpdater.preview(this, s, theme))
         for ((l, t) in layoutThumbs) {
-            t.host.show(WidgetUpdater.preview(this, s, l, bg))
-            t.chosen = l == layout
+            t.host.show(WidgetUpdater.preview(this, s, theme.copy(layout = l)))
+            t.chosen = l == theme.layout
         }
         for ((b, t) in bgThumbs) {
-            t.host.show(WidgetUpdater.preview(this, s, layout, b))
-            t.chosen = b == bg
+            t.host.show(WidgetUpdater.preview(this, s, theme.copy(background = b)))
+            t.chosen = b == theme.background
         }
     }
 
@@ -318,6 +322,7 @@ class MainActivity : Activity() {
         appsCard.addView(text(getString(R.string.apps_body), 12.5f))
         val all = AppCatalog.candidates(this)
         val allowed = Settings.allowed(this)
+        val themes = Settings.themes(this)
         for ((group, entries) in listOf(
             R.string.apps_suggested to all.filter { it.suggested },
             R.string.apps_others to all.filter { !it.suggested },
@@ -326,7 +331,7 @@ class MainActivity : Activity() {
             appsCard.addView(text(getString(group), 12.5f, bold = true).apply { setTextColor(accent()) }, lp(top = 10))
             entries.forEachIndexed { i, e ->
                 if (i > 0) appsCard.addView(divider())
-                appsCard.addView(appRow(e, e.pkg in allowed))
+                appsCard.addView(appRow(e, e.pkg in allowed, themes))
             }
         }
         appsCard.addView(divider())
@@ -345,7 +350,9 @@ class MainActivity : Activity() {
         appsCard.addView(add)
     }
 
-    private fun appRow(e: AppCatalog.Entry, on: Boolean): View {
+    private fun appRow(e: AppCatalog.Entry, on: Boolean, themes: List<Settings.Theme>): View {
+        // The app's theme, shown only once there is more than one theme to choose from.
+        val pill = if (themes.size > 1) themePill(e.pkg, themes).apply { visibility = if (on) View.VISIBLE else View.GONE } else null
         val sw = Switch(this).apply {
             // The default minimum height (48dp) would make every row tall; the whole row is tappable.
             minHeight = 0
@@ -353,6 +360,7 @@ class MainActivity : Activity() {
             isChecked = on
             setOnCheckedChangeListener { _, checked ->
                 Settings.setAllowed(this@MainActivity, e.pkg, checked)
+                pill?.visibility = if (checked) View.VISIBLE else View.GONE
                 refresh(force = true)
                 updateWidgets()
             }
@@ -367,9 +375,171 @@ class MainActivity : Activity() {
                 addView(text(e.label, 14.5f, primary = true))
                 addView(text(getString(e.reason), 12f))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
+            pill?.let { addView(it, lp(start = 8, end = 10)) }
             addView(sw)
             setOnClickListener { sw.toggle() }
         }
+    }
+
+    /** A small button with the app's theme; a tap lists the themes to choose from. */
+    private fun themePill(pkg: String, themes: List<Settings.Theme>): View {
+        val current = Settings.themeFor(this, pkg)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(5), dp(6), dp(5))
+            background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(getColor(R.color.inset_bg)) }
+            contentDescription = getString(R.string.theme_of_app, current.label(this@MainActivity))
+            addView(text(current.label(this@MainActivity), 12f, primary = true).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                maxWidth = dp(96)
+            })
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.ic_expand)
+                imageTintList = ColorStateList.valueOf(getColor(R.color.text_secondary))
+            }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginStart = dp(2) })
+            setOnClickListener { v ->
+                val menu = PopupMenu(this@MainActivity, v)
+                themes.forEachIndexed { i, t ->
+                    menu.menu.add(0, i, i, t.label(this@MainActivity)).apply { isCheckable = true; isChecked = t.id == current.id }
+                }
+                menu.menu.setGroupCheckable(0, true, true)
+                menu.setOnMenuItemClickListener { item ->
+                    Settings.setAppTheme(this@MainActivity, pkg, themes[item.itemId].id)
+                    rebuildApps()
+                    updateWidgets()
+                    true
+                }
+                menu.show()
+            }
+        }
+    }
+
+    // --- themes ---
+
+    private fun editing(): Settings.Theme = Settings.theme(this, Settings.editingId(this))
+
+    /** Changes the theme being edited; the previews and the widgets follow. */
+    private fun editTheme(change: (Settings.Theme) -> Settings.Theme) {
+        Settings.saveTheme(this, change(editing()))
+        refresh(force = true)
+        updateWidgets()
+    }
+
+    private fun selectTheme(id: String) {
+        Settings.setEditing(this, id)
+        fillThemeCard()
+        fillTextCard()
+        refresh(force = true)
+    }
+
+    /** The themes as chips, the edited one filled, then "+"; rename and delete for all but Default. */
+    private fun fillThemeCard() {
+        themeCard.removeAllViews()
+        val themes = Settings.themes(this)
+        val current = editing()
+        val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for (t in themes) {
+            val on = t.id == current.id
+            chips.addView(text(t.label(this), 13.5f, primary = !on, bold = on).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(16), dp(9), dp(16), dp(9))
+                if (on) setTextColor(onAccent())
+                background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(if (on) accent() else getColor(R.color.inset_bg)) }
+                isSelected = on
+                setOnClickListener { if (!on) selectTheme(t.id) }
+            }, lp(end = 6))
+        }
+        chips.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_add)
+            imageTintList = ColorStateList.valueOf(getColor(R.color.text_primary))
+            contentDescription = getString(R.string.theme_add)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.inset_bg)) }
+            setOnClickListener { addTheme() }
+        }, LinearLayout.LayoutParams(dp(38), dp(38)))
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chips)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (!current.isDefault) {
+            for ((icon, desc, action) in listOf(
+                Triple(R.drawable.ic_edit, R.string.theme_rename, { renameTheme(current) }),
+                Triple(R.drawable.ic_delete, R.string.theme_delete, { deleteTheme(current) }),
+            )) {
+                row.addView(ImageView(this).apply {
+                    setImageResource(icon)
+                    imageTintList = ColorStateList.valueOf(getColor(R.color.text_secondary))
+                    contentDescription = getString(desc)
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    setOnClickListener { action() }
+                }, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(2) })
+            }
+        }
+        themeCard.addView(row)
+        themeCard.addView(text(getString(R.string.theme_body), 12.5f), lp(top = 10, start = 8, end = 8))
+    }
+
+    /** Asks for a theme's name; an empty one keeps [suggested]. */
+    private fun askName(title: Int, initial: String, suggested: String, onOk: (String) -> Unit) {
+        val field = EditText(this).apply {
+            setText(initial)
+            hint = suggested
+            setSingleLine()
+            selectAll()
+        }
+        val box = FrameLayout(this).apply {
+            setPadding(dp(22), dp(8), dp(22), 0)
+            addView(field)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(box)
+            .setPositiveButton(android.R.string.ok) { _, _ -> onOk(field.text.toString().trim().ifEmpty { suggested }) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        // Open with the keyboard up, ready to type.
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        field.requestFocus()
+        dialog.show()
+    }
+
+    /** A new theme starts as a copy of the one being edited. */
+    private fun addTheme() {
+        val names = Settings.themes(this).map { it.label(this) }.toSet()
+        val suggested = generateSequence(2) { it + 1 }.map { getString(R.string.theme_n, it) }.first { it !in names }
+        askName(R.string.theme_new, "", suggested) { name ->
+            val t = Settings.addTheme(this, name, editing())
+            selectTheme(t.id)
+            rebuildApps()
+        }
+    }
+
+    private fun renameTheme(t: Settings.Theme) {
+        askName(R.string.theme_rename, t.label(this), t.label(this)) { name ->
+            Settings.saveTheme(this, t.copy(name = name))
+            fillThemeCard()
+            rebuildApps()
+        }
+    }
+
+    private fun deleteTheme(t: Settings.Theme) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.theme_delete_title, t.label(this)))
+            .setMessage(R.string.theme_delete_body)
+            .setPositiveButton(R.string.theme_delete) { _, _ ->
+                Settings.deleteTheme(this, t.id)
+                selectTheme(Settings.DEFAULT)
+                rebuildApps()
+                updateWidgets()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun pickOtherApp(exclude: Set<String>) {
@@ -448,22 +618,16 @@ class MainActivity : Activity() {
         val sizes = Settings.TextSize.entries
         textCard.addView(text(getString(R.string.font_title), 13f), lp(start = 4, bottom = 6))
         textCard.addView(segmented(
-            fonts.map { getString(it.label) }, fonts.indexOf(Settings.font(this)),
+            fonts.map { getString(it.label) }, fonts.indexOf(editing().font),
             // The Poster segment is written in the Poster font.
             style = { i, t -> if (fonts[i] == Settings.Font.POSTER) t.typeface = Typeface.create("sans-serif-black", Typeface.NORMAL) },
-        ) { i -> Settings.setFont(this, fonts[i]); textChanged() })
+        ) { i -> editTheme { it.copy(font = fonts[i]) }; fillTextCard() })
         textCard.addView(text(getString(R.string.size_title), 13f), lp(top = 14, start = 4, bottom = 6))
         textCard.addView(segmented(
-            sizes.map { getString(it.label) }, sizes.indexOf(Settings.textSize(this)),
+            sizes.map { getString(it.label) }, sizes.indexOf(editing().textSize),
             // Each label a little larger than the one before, like what it does.
             style = { i, t -> t.textSize = 12f + 1.5f * i },
-        ) { i -> Settings.setTextSize(this, sizes[i]); textChanged() })
-    }
-
-    private fun textChanged() {
-        fillTextCard()
-        refresh(force = true)
-        updateWidgets()
+        ) { i -> editTheme { it.copy(textSize = sizes[i]) }; fillTextCard() })
     }
 
     /** A panel from the bottom: logo, version, links and what the app does not do. */

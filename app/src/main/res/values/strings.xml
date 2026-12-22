@@ -52,6 +52,17 @@
     <string name="access_missing_title">Notification access needed</string>
     <string name="access_missing_body">Android requires it to see other apps\' media controls. The widget does not read or keep your notifications.</string>
     <string name="access_grant">Allow access</string>
+    <string name="section_theme">Theme</string>
+    <string name="theme_default">Default</string>
+    <string name="theme_n">Theme %1$d</string>
+    <string name="theme_body">Style, background and text below belong to the theme chosen here. Apps use the Default theme unless you pick another one in Apps in the widget.</string>
+    <string name="theme_add">New theme</string>
+    <string name="theme_new">New theme</string>
+    <string name="theme_rename">Rename</string>
+    <string name="theme_delete">Delete</string>
+    <string name="theme_delete_title">Delete %1$s?</string>
+    <string name="theme_delete_body">The apps that use it go back to the Default theme.</string>
+    <string name="theme_of_app">Theme: %1$s</string>
     <string name="section_layout">Widget style</string>
     <string name="section_background">Background style</string>
     <string name="section_apps">Apps in the widget</string>

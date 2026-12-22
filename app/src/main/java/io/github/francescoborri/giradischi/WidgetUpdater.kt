@@ -102,15 +102,15 @@ object WidgetUpdater {
         val ids = ids(ctx)
         if (ids.isEmpty()) return false
         val s = buildState(ctx)
-        val layout = Settings.layout(ctx)
-        val bg = Settings.background(ctx)
+        // The theme of the app on show (or last played); the Default one when there is none.
+        val theme = Settings.themeFor(ctx, s.pkg)
         // One layout per widget, picked from its size, rather than a size map: the system
         // merges partial updates (the progress) only into a single layout, never into a map.
         val mgr = AppWidgetManager.getInstance(ctx)
         val built = mutableMapOf<Boolean, RemoteViews>()
         for (id in ids) {
             val large = isLarge(sizeOf(ctx, id))
-            mgr.updateAppWidget(id, built.getOrPut(large) { views(ctx, s, layout, bg, large) })
+            mgr.updateAppWidget(id, built.getOrPut(large) { views(ctx, s, theme, large) })
         }
         DevTools.noteUpdate(full = true)
         return s.playing
@@ -130,15 +130,16 @@ object WidgetUpdater {
         // Only the large layout has a progress bar.
         val large = ids.filter { isLarge(sizeOf(ctx, it)) }.toIntArray()
         if (large.isEmpty()) return
-        val rv = RemoteViews(ctx.packageName, Settings.layout(ctx).res)
+        // The layout already on the widget: a new app with another theme gets a full update first.
+        val rv = RemoteViews(ctx.packageName, Settings.themeFor(ctx, c.packageName).layout.res)
         setProgress(rv, pos, duration, playing, speed)
         AppWidgetManager.getInstance(ctx).partiallyUpdateAppWidget(large, rv)
         DevTools.noteUpdate(full = false)
     }
 
-    /** The large widget as it would look with these styles, for the app's previews. */
-    fun preview(ctx: Context, s: State, layout: Layout, bg: Background): RemoteViews =
-        views(ctx, s, layout, bg, true)
+    /** The large widget as it would look with this theme, for the app's previews. */
+    fun preview(ctx: Context, s: State, theme: Settings.Theme): RemoteViews =
+        views(ctx, s, theme, true)
 
     /** What the widget shows now; an example track when there is nothing to show. */
     fun stateForPreview(ctx: Context): State {
@@ -235,7 +236,9 @@ object WidgetUpdater {
         )
     }
 
-    private fun views(ctx: Context, s: State, layout: Layout, bg: Background, large: Boolean): RemoteViews {
+    private fun views(ctx: Context, s: State, theme: Settings.Theme, large: Boolean): RemoteViews {
+        val layout = theme.layout
+        val bg = theme.background
         val rv = RemoteViews(ctx.packageName, if (large) layout.res else R.layout.widget_small)
         val off = !s.live
         val system = bg == Background.SYSTEM
@@ -266,7 +269,7 @@ object WidgetUpdater {
             }
         }
 
-        setTexts(ctx, rv, s, layout, large)
+        setTexts(rv, s, theme, large)
         s.open?.let { rv.setOnClickPendingIntent(R.id.widget_root, it) }
 
         // App
@@ -367,7 +370,8 @@ object WidgetUpdater {
      * Title and artist in the chosen font and size. Each large style holds both a Normal and a
      * Poster pair of texts (widgets can't change their font), and shows one of them.
      */
-    private fun setTexts(ctx: Context, rv: RemoteViews, s: State, layout: Layout, large: Boolean) {
+    private fun setTexts(rv: RemoteViews, s: State, theme: Settings.Theme, large: Boolean) {
+        val layout = theme.layout
         val hasArtist = s.artist.isNotBlank()
         if (!large) {
             rv.setTextViewText(R.id.title, s.title)
@@ -375,8 +379,8 @@ object WidgetUpdater {
             rv.setViewVisibility(R.id.artist, if (hasArtist) View.VISIBLE else View.GONE)
             return
         }
-        val poster = Settings.font(ctx) == Settings.Font.POSTER
-        val k = Settings.textSize(ctx).scale
+        val poster = theme.font == Settings.Font.POSTER
+        val k = theme.textSize.scale
         val title = if (poster) R.id.title_p else R.id.title
         val artist = if (poster) R.id.artist_p else R.id.artist
         rv.setViewVisibility(if (poster) R.id.title else R.id.title_p, View.GONE)

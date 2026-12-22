@@ -27,6 +27,7 @@
 - **Works with any media app** that shows media controls in its notification: YouTube Music, YouTube, podcast and radio apps, video players…
 - **The cover becomes the background**, with an effect of your choice, so the widget changes colour with every song.
 - **Six widget styles and five background styles**, plus a Normal or Poster font in three sizes, previewed live in the app.
+- **A look for each app**: save styles, background and text as themes and choose which theme each app uses; the others keep the Default one.
 - **Shows where the sound goes**: phone speaker, headphones, Bluetooth, casting.
 - **"Resume on…"** when nothing is playing: one tap starts the last app again.
 - **You choose which apps it shows**, so voice messages and videos in chats don't take over the widget.

@@ -23,13 +23,15 @@ Giradischi è un widget Android nativo per la Home che mostra cosa sta suonando 
 
 ```
 app/src/main/java/io/github/francescoborri/giradischi/
-  MainActivity.kt          app: anteprima dal vivo, accesso notifiche, stile widget, stile sfondo,
-                           sezione Testo (carattere e grandezza), app ammesse, lingua, Informazioni
+  MainActivity.kt          app: anteprima dal vivo, accesso notifiche, Tema (chip), stile widget, stile
+                           sfondo, sezione Testo (carattere e grandezza), app ammesse con il loro tema,
+                           lingua, Informazioni
   WidgetUpdater.kt         costruisce i RemoteViews: State, realState/sampleState/emptyState,
                            views(), setTexts(), setProgress(), anteprime; contiene anche Art (cache
                            delle bitmap) e DefaultArt (copertina predefinita e disco predefinito)
   BackgroundRenderer.kt    bitmap degli sfondi (Film, Sfocato, Sfumato, Tinta unita) e di tile/disc
-  Settings.kt              preferenze: Layout, Background, Font, TextSize, app ammesse
+  Settings.kt              preferenze: temi (Theme = Layout, Background, Font, TextSize), tema per app,
+                           app ammesse
   MediaListenerService.kt  NotificationListenerService: sessioni e uscita audio → aggiorna il widget
   SessionHub.kt            sceglie la sessione da mostrare e le invia i comandi
   OutputDevice.kt          nome e icona dell'uscita audio corrente
@@ -54,6 +56,7 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 - **Un layout per widget, scelto dalla sua misura.** Non usare `RemoteViews(Map<SizeF, RemoteViews>)`: rompe `partiallyUpdateAppWidget`, che si fondeva solo con le azioni di primo livello, e la barra di avanzamento si bloccava. `sizeOf()` / `isLarge()` decidono tra lo stile scelto e `widget_small`.
 - One UI dispone il widget più grande (es. 401×218 dp) e poi lo rimpicciolisce (`hsResizeRatio` ≈ 0,83). L'anteprima nell'app usa la misura reale del primo widget grande (`previewSize`); senza widget usa `SIZE_PREVIEW` (360×176).
 - **Carattere e grandezza:** RemoteViews non può cambiare il font a runtime. Ogni layout grande ha due coppie di testi: `title`/`artist` (Normale) e `title_p`/`artist_p` (Poster, nascoste di default, stili `W.PosterTitle`/`W.PosterArtist`). `setTexts()` ne mostra una e imposta le grandezze con `setTextViewTextSize`. Basi in `Settings.Layout.titleSp/artistSp`; Poster = titolo ×1,55 e artista 11 sp; Piccolo/Medio/Grande = ×0,85/1/1,2.
+- **Temi per app:** un tema è stile + sfondo + carattere + grandezza. Il **Predefinito** non si elimina e sta nelle chiavi di sempre (`layout`, `background`, `font`, `text_size`); gli altri sono un JSON in `themes`, la mappa app → tema in `app_themes`, il tema aperto nell'app in `editing_theme`. Il widget usa `Settings.themeFor(pkg)` dell'app mostrata (anche in "Riprendi su"); senza app, il Predefinito. Sezioni Stile/Sfondo/Testo modificano il tema selezionato nei chip; il menu del tema nella riga di un'app compare solo con almeno due temi.
 - Lo **stile Poster** è stato tolto: chi lo aveva passa da solo a Play grande + carattere Poster (`Settings.layout()`).
 - Le **azioni su id che un layout non ha vengono ignorate** da RemoteViews: non serve che ogni layout abbia tutte le viste (es. Copertina e Disco non hanno `app_name`/`device_name`).
 - `LIVE_ONLY` = viste nascoste quando non c'è niente in riproduzione. Stato inattivo: riga "Riprendi su <App>" (`w_resume`) e copertina desaturata/scurita.
@@ -77,7 +80,7 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 ## Versioni e release
 
 - Versione in `app/build.gradle.kts`: `versionName` e `versionCode` (va **sempre** aumentato).
-- Pubblicata l'ultima volta: **v0.1.2 (versionCode 3)**. Su `main` ci sono modifiche non ancora rilasciate: carattere e grandezza del testo, rimozione dello stile Poster, margini corretti, nuovi Disco e Copertina, icona dell'app nello stile Linea. Per la prossima release proponi 0.2.0 (4) e chiedi conferma.
+- Pubblicata l'ultima volta: **v0.1.2 (versionCode 3)**. Su `main` ci sono modifiche non ancora rilasciate: carattere e grandezza del testo, rimozione dello stile Poster, margini corretti, nuovi Disco e Copertina, icona dell'app nello stile Linea, temi per app. Per la prossima release proponi 0.2.0 (4) e chiedi conferma.
 - Per rilasciare: aggiorna versione → commit "Version X (N)" → `git tag vX && git push origin main vX`. `release.yml` controlla che il tag corrisponda a `versionName` e che `versionCode` sia salito rispetto al tag precedente, poi firma e pubblica APK + `.sha256` su GitHub Releases.
 - Firma: il keystore e le password sono **dell'utente** e stanno fuori dal repo (`*.jks` è in `.gitignore`); i 4 segreti di Actions (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) li imposta l'utente. SHA-256 del certificato: `6de6b06be9cafe43f061aa6648d5ce0e6edacea86431cff500a4e434a3c800c1`.
 
@@ -109,11 +112,11 @@ docs/screenshots/          immagini del README (style-*.png, bg-*.png)
 ## Decisioni di design già prese
 
 - Stili widget: Tasti a destra, Play grande (predefinito), Copertina, Minimal, Linea, Disco. Sfondi: Film (predefinito), Sfocato, Sfumato laterale, Tinta unita, Sistema.
-- Impostazioni globali, uguali per tutti i widget. Il widget piccolo segue solo lo sfondo.
+- Impostazioni uguali per tutti i widget, ma l'aspetto dipende dal **tema dell'app** che suona (proposta A: chip in cima, tema nella riga dell'app). Il widget piccolo segue solo lo sfondo del tema.
 - Le app mostrate sono una **whitelist** ("App nel widget"); le candidate arrivano da AppCatalog e dalle app viste suonare.
 - Stato inattivo: "Riprendi su <App>" + copertina desaturata.
 - Toccare l'uscita audio non apre niente (è stato tolto).
 - Icona dell'app: "Vinile" adattiva. Copertina predefinita: un disco che esce dall'angolo in basso a destra su fondo verde petrolio con bagliore arancione.
 - App: intestazione con logo, nome e sottotitolo "Cosa ascolti?" / "Listening to?", tasto ⓘ per un pannello Informazioni dal basso. Lingua come controllo a segmenti, righe delle app compatte.
 - Il README ha una sezione Play Protect con solo due opzioni: mettere in pausa Play Protect o installare con adb. La libreria FreeDroidWarn è stata **rifiutata**.
-- Stile Disco "disco nel disco" come variante a parte: **abbandonato**. Idea discussa ma non richiesta: uno stile diverso a seconda dell'app che sta suonando.
+- Stile Disco "disco nel disco" come variante a parte: **abbandonato**.
