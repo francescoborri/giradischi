@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo build Dev: testi della schermata Strumenti. -->
+<resources>
+    <string name="dev_tools">Strumenti</string>
+    <string name="dev_only">Solo Dev</string>
+    <string name="dev_live">Stato in diretta</string>
+    <string name="dev_sessions">Sessioni multimediali</string>
+    <string name="dev_no_access">Nessun accesso alle notifiche</string>
+    <string name="dev_no_sessions">Nessuna sessione</string>
+    <string name="dev_excluded">esclusa</string>
+    <string name="dev_chosen">mostrata</string>
+    <string name="dev_widgets">Widget Dev</string>
+    <string name="dev_no_widgets">Nessun widget Dev sulla Home</string>
+    <string name="dev_large">grande</string>
+    <string name="dev_small">piccolo</string>
+    <string name="dev_updates">Aggiornamenti</string>
+    <string name="dev_full">Completo</string>
+    <string name="dev_progress">Barra</string>
+    <string name="dev_ago">%1$d s fa</string>
+    <string name="dev_never">mai</string>
+    <string name="dev_progress_note">Ogni 5 s mentre qualcosa suona e lo schermo è acceso.</string>
+    <string name="dev_frozen">Ferma: c\'è uno stato di prova.</string>
+    <string name="dev_forced">Stato forzato</string>
+    <string name="dev_f_real">Reale</string>
+    <string name="dev_f_no_access">Nessun accesso</string>
+    <string name="dev_f_empty">Niente in riproduzione</string>
+    <string name="dev_f_resume">Riprendi su…</string>
+    <string name="dev_f_no_cover">Senza copertina</string>
+    <string name="dev_f_long_title">Titolo lungo</string>
+    <string name="dev_f_long_video">Video di 3 ore</string>
+    <string name="dev_forced_note">Vale per il widget Dev e per l\'anteprima, finché non torni su Reale.</string>
+    <string name="dev_forced_tag">Stato forzato: %1$s</string>
+    <string name="dev_test_app">Prova · %1$s</string>
+    <string name="dev_screenshot">Modalità screenshot</string>
+    <string name="dev_screenshot_title">Dati d\'esempio fissi</string>
+    <string name="dev_screenshot_body">Brano d\'esempio, tempo fermo a 1:00, cuffie generiche. Prende il posto dello stato forzato.</string>
+    <string name="dev_long_title">Un titolo davvero molto lungo, per vedere dove viene tagliato nel widget</string>
+    <string name="dev_long_artist">Un artista con un nome altrettanto lungo, con diversi ospiti</string>
+    <string name="dev_long_video_title">Un video di tre ore</string>
+</resources>

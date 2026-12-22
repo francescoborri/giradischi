@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dev build only: texts of the tools screen. -->
+<resources>
+    <string name="dev_tools">Tools</string>
+    <string name="dev_only">Dev only</string>
+    <string name="dev_live">Live state</string>
+    <string name="dev_sessions">Media sessions</string>
+    <string name="dev_no_access">No notification access</string>
+    <string name="dev_no_sessions">No sessions</string>
+    <string name="dev_excluded">excluded</string>
+    <string name="dev_chosen">shown</string>
+    <string name="dev_widgets">Dev widgets</string>
+    <string name="dev_no_widgets">No Dev widget on the Home screen</string>
+    <string name="dev_large">large</string>
+    <string name="dev_small">small</string>
+    <string name="dev_updates">Updates</string>
+    <string name="dev_full">Full</string>
+    <string name="dev_progress">Progress bar</string>
+    <string name="dev_ago">%1$d s ago</string>
+    <string name="dev_never">never</string>
+    <string name="dev_progress_note">Every 5 s while something plays and the screen is on.</string>
+    <string name="dev_frozen">Stopped: a test state is on.</string>
+    <string name="dev_forced">Forced state</string>
+    <string name="dev_f_real">Real</string>
+    <string name="dev_f_no_access">No access</string>
+    <string name="dev_f_empty">Nothing playing</string>
+    <string name="dev_f_resume">Resume on…</string>
+    <string name="dev_f_no_cover">No cover</string>
+    <string name="dev_f_long_title">Long title</string>
+    <string name="dev_f_long_video">3-hour video</string>
+    <string name="dev_forced_note">Applies to the Dev widget and the preview, until you go back to Real.</string>
+    <string name="dev_forced_tag">Test state: %1$s</string>
+    <string name="dev_test_app">Test · %1$s</string>
+    <string name="dev_screenshot">Screenshot mode</string>
+    <string name="dev_screenshot_title">Fixed sample data</string>
+    <string name="dev_screenshot_body">Sample track, time stopped at 1:00, generic headphones. Takes the place of the forced state.</string>
+    <string name="dev_long_title">A really long track title, to see where it gets cut off on the widget</string>
+    <string name="dev_long_artist">An artist with an equally long name, featuring several guests</string>
+    <string name="dev_long_video_title">A three-hour video</string>
+</resources>

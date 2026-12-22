@@ -22,7 +22,7 @@ object WidgetUpdater {
 
     enum class Source { LIVE, LAST, SAMPLE, EMPTY, NO_ACCESS }
 
-    class State(
+    data class State(
         val source: Source,
         val playing: Boolean,
         val pkg: String?,
@@ -85,7 +85,7 @@ object WidgetUpdater {
     }
 
     /** Large layout unless the widget is too small for it, as the launcher would pick. */
-    private fun isLarge(size: SizeF?) =
+    internal fun isLarge(size: SizeF?) =
         size == null || (size.width >= SIZE_LARGE.width - 1 && size.height >= SIZE_LARGE.height - 1)
 
     /** Size of the first large widget on the Home screen, for the app's previews. */
@@ -107,11 +107,14 @@ object WidgetUpdater {
             val large = isLarge(sizeOf(ctx, id))
             mgr.updateAppWidget(id, built.getOrPut(large) { views(ctx, s, layout, bg, large) })
         }
+        DevTools.noteUpdate(full = true)
         return s.playing
     }
 
     /** Cheap refresh of the progress bar and elapsed time only. */
     fun updateProgress(ctx: Context) {
+        // A test state is fixed: the progress of what really plays must not move it.
+        if (DevTools.isForcing(ctx)) return
         val ids = ids(ctx)
         if (ids.isEmpty()) return
         val c = SessionHub.current(ctx) ?: return
@@ -125,6 +128,7 @@ object WidgetUpdater {
         val rv = RemoteViews(ctx.packageName, Settings.layout(ctx).res)
         setProgress(rv, pos, duration, playing, speed)
         AppWidgetManager.getInstance(ctx).partiallyUpdateAppWidget(large, rv)
+        DevTools.noteUpdate(full = false)
     }
 
     /** The large widget as it would look with these styles, for the app's previews. */
@@ -133,12 +137,17 @@ object WidgetUpdater {
 
     /** What the widget shows now; an example track when there is nothing to show. */
     fun stateForPreview(ctx: Context): State {
+        DevTools.state(ctx)?.let { return it }
         val s = buildState(ctx)
         // The sample is made up, so is its device: never the name of the user's own headphones.
         return if (s.pkg != null) s else sampleState(ctx, OutputDevice.Info(ctx.getString(R.string.output_wired), R.drawable.ic_headphones))
     }
 
-    fun buildState(ctx: Context): State {
+    /** What the widget shows: a test state in the Dev build when one is set, otherwise [realState]. */
+    fun buildState(ctx: Context): State = DevTools.state(ctx) ?: realState(ctx)
+
+    /** What is really playing, or the last thing played. */
+    internal fun realState(ctx: Context): State {
         val sessions = SessionHub.sessions(ctx)
         val c = sessions?.let { SessionHub.select(ctx, it) }
         val device = OutputDevice.current(ctx, c)
@@ -196,7 +205,7 @@ object WidgetUpdater {
         )
     }
 
-    private fun emptyState(ctx: Context, source: Source, device: OutputDevice.Info): State {
+    internal fun emptyState(ctx: Context, source: Source, device: OutputDevice.Info): State {
         val access = source != Source.NO_ACCESS
         return State(
             source = source, playing = false, pkg = null,
@@ -209,7 +218,7 @@ object WidgetUpdater {
         )
     }
 
-    private fun sampleState(ctx: Context, device: OutputDevice.Info): State {
+    internal fun sampleState(ctx: Context, device: OutputDevice.Info): State {
         val cover = DefaultArt.cover(ctx)
         return State(
             source = Source.SAMPLE, playing = true, pkg = ctx.packageName,

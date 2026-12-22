@@ -51,6 +51,7 @@ class MainActivity : Activity() {
     private val bgThumbs = mutableMapOf<Settings.Background, Thumb>()
 
     private var lastSignature: String? = null
+    private var lastTag: String? = null
     private var lastAccess: Boolean? = null
 
     private val poll = object : Runnable {
@@ -113,8 +114,12 @@ class MainActivity : Activity() {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.card_bg)) }
                 setOnClickListener { showAbout() }
             }, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.END))
+            // Dev build only: the tools button, mirroring the About one.
+            DevTools.headerButton(this@MainActivity, accent())?.let {
+                addView(it, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.START))
+            }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8); marginEnd = dp(16)
+            topMargin = dp(8); marginStart = dp(16); marginEnd = dp(16)
         })
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -228,18 +233,22 @@ class MainActivity : Activity() {
         val w = dp(size.width); val h = dp(size.height)
         val resized = preview.setWidgetSize(w, h)
         (layoutThumbs.values + bgThumbs.values).forEach { it.host.setWidgetSize(w, h) }
-        if (!force && !resized && s.signature == lastSignature) return
+        val tag = DevTools.previewTag(this)
+        if (!force && !resized && s.signature == lastSignature && tag == lastTag) return
         lastSignature = s.signature
+        lastTag = tag
 
         val layout = Settings.layout(this)
         val bg = Settings.background(this)
-        previewCaption.setText(
+        previewCaption.text = tag ?: getString(
             when (s.source) {
                 WidgetUpdater.Source.LIVE -> R.string.preview_live
                 WidgetUpdater.Source.LAST -> R.string.preview_last
                 else -> R.string.preview_sample
             },
         )
+        // A test state is labelled in orange, so it isn't mistaken for a bug.
+        previewCaption.setTextColor(if (tag != null) 0xFFE5A13A.toInt() else getColor(R.color.text_secondary))
         preview.show(WidgetUpdater.preview(this, s, layout, bg))
         for ((l, t) in layoutThumbs) {
             t.host.show(WidgetUpdater.preview(this, s, l, bg))

@@ -90,7 +90,7 @@ cd giradischi
 ./gradlew assembleDebug
 ```
 
-The APK is in `app/build/outputs/apk/debug/`. Debug builds are a separate app, **Giradischi Dev** (`io.github.francescoborri.giradischi.dev`), so they install next to the published one; with a phone connected, `./gradlew installDebug` builds and installs it.
+The APK is in `app/build/outputs/apk/debug/`. Debug builds are a separate app, **Giradischi Dev** (`io.github.francescoborri.giradischi.dev`), so they install next to the published one; with a phone connected, `./gradlew installDebug` builds and installs it. It also has a **Tools** screen (the wrench at the top left) with the live state of sessions and widgets, test states for the widget and a screenshot mode; none of it is in the release build.
 
 Release builds are signed with a key read from the environment variables `GIRADISCHI_KEYSTORE`, `GIRADISCHI_KEYSTORE_PASSWORD`, `GIRADISCHI_KEY_ALIAS` and `GIRADISCHI_KEY_PASSWORD` (or Gradle properties with the same names); without them, `assembleRelease` signs with the debug key. Pushing a tag like `v1.2.3` builds, signs and publishes a release through GitHub Actions.
 

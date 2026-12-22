@@ -90,7 +90,7 @@ cd giradischi
 ./gradlew assembleDebug
 ```
 
-L'APK si trova in `app/build/outputs/apk/debug/`. Le build di debug sono un'app a parte, **Giradischi Dev** (`io.github.francescoborri.giradischi.dev`), quindi si installano accanto a quella pubblicata; con il telefono collegato, `./gradlew installDebug` la compila e la installa.
+L'APK si trova in `app/build/outputs/apk/debug/`. Le build di debug sono un'app a parte, **Giradischi Dev** (`io.github.francescoborri.giradischi.dev`), quindi si installano accanto a quella pubblicata; con il telefono collegato, `./gradlew installDebug` la compila e la installa. Ha anche una schermata **Strumenti** (la chiave inglese in alto a sinistra) con lo stato in diretta di sessioni e widget, stati di prova per il widget e una modalità screenshot; niente di questo è nella build di release.
 
 Le build di release vengono firmate con una chiave letta dalle variabili d'ambiente `GIRADISCHI_KEYSTORE`, `GIRADISCHI_KEYSTORE_PASSWORD`, `GIRADISCHI_KEY_ALIAS` e `GIRADISCHI_KEY_PASSWORD` (o dalle proprietà Gradle con gli stessi nomi); senza, `assembleRelease` firma con la chiave di debug. Pubblicando un tag come `v1.2.3`, GitHub Actions compila, firma e pubblica la release.
 
