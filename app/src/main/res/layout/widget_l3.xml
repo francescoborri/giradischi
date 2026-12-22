@@ -14,7 +14,8 @@
         android:paddingStart="18dp"
         android:paddingTop="16dp"
         android:paddingEnd="18dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="2dp"
+        android:clipToPadding="false">
 
         <include layout="@layout/w_chips" />
 
@@ -68,7 +69,9 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="40dp">
+            android:layout_height="40dp"
+            android:layout_marginStart="-12dp"
+            android:layout_marginEnd="-12dp">
 
             <LinearLayout
                 android:id="@+id/progress_row"
@@ -112,6 +115,7 @@
                 layout="@layout/w_resume"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
                 android:layout_gravity="center_vertical" />
         </FrameLayout>
     </LinearLayout>
